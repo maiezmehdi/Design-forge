@@ -7,12 +7,15 @@ import {
   Image as ImageIcon,
   Loader2,
   ArrowRight,
+  ArrowLeft,
   Check,
   RotateCcw,
   Upload,
+  Wand2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import {
@@ -40,7 +43,7 @@ async function fileToBase64(file: File): Promise<string> {
 /** Ask the AI recognition route to extract a brief; null means fall back to local. */
 async function aiExtract(
   payload: Record<string, unknown>,
-  source: "file" | "image",
+  source: "file" | "image" | "prompt",
   sourceName: string,
 ): Promise<ExtractedBrief | null> {
   try {
@@ -77,10 +80,37 @@ export function CreateStart({
   onExtracted: (brief: ExtractedBrief) => void;
 }) {
   const { toast } = useToast();
-  const [busy, setBusy] = useState<null | "file" | "image">(null);
+  const [busy, setBusy] = useState<null | "file" | "image" | "prompt">(null);
+  const [mode, setMode] = useState<"choose" | "prompt">("choose");
+  const [prompt, setPrompt] = useState("");
   const [preview, setPreview] = useState<ExtractedBrief | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
+
+  const handlePrompt = async () => {
+    const text = prompt.trim();
+    if (!text) return;
+    setBusy("prompt");
+    try {
+      const ai = await aiExtract(
+        { kind: "prompt", text },
+        "prompt",
+        "your description",
+      );
+      const brief: ExtractedBrief =
+        ai ?? { ...parseBriefFromText(text), source: "prompt", sourceName: undefined };
+      setPreview(brief);
+      toast({
+        variant: "success",
+        title: "Description understood",
+        description: ai ? "AI drafted a brief from your prompt." : "Drafted a brief from your prompt.",
+      });
+    } catch {
+      toast({ variant: "error", title: "Couldn't read that description" });
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const handleFile = async (file: File) => {
     setBusy("file");
@@ -152,15 +182,28 @@ export function CreateStart({
     );
   }
 
+  if (mode === "prompt") {
+    return (
+      <PromptPanel
+        value={prompt}
+        onChange={setPrompt}
+        busy={busy === "prompt"}
+        onSubmit={handlePrompt}
+        onBack={() => setMode("choose")}
+        onGuided={onDescribe}
+      />
+    );
+  }
+
   return (
     <div className="mx-auto w-full max-w-3xl">
       <div className="grid gap-4 sm:grid-cols-3">
         <MethodCard
           icon={Sparkles}
           title="Describe it"
-          desc="Answer a few prompts and let AI compose the system."
+          desc="Write a prompt describing the system you want — AI drafts it."
           action="Start describing"
-          onClick={onDescribe}
+          onClick={() => setMode("prompt")}
         />
 
         <UploadCard
@@ -188,6 +231,86 @@ export function CreateStart({
       <p className="mt-5 text-center text-xs text-muted-foreground">
         Whatever you pick, you can review and fine-tune everything before
         generating.
+      </p>
+    </div>
+  );
+}
+
+const PROMPT_EXAMPLES = [
+  "A bold fintech app for Gen-Z — electric indigo, high contrast, rounded.",
+  "Calm healthcare dashboard, soft teal and slate, friendly and accessible.",
+  "Minimalist developer tool, near-monochrome with a single lime accent, mono headings.",
+];
+
+function PromptPanel({
+  value,
+  onChange,
+  busy,
+  onSubmit,
+  onBack,
+  onGuided,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  busy: boolean;
+  onSubmit: () => void;
+  onBack: () => void;
+  onGuided: () => void;
+}) {
+  return (
+    <div className="mx-auto w-full max-w-xl df-fade-up">
+      <div className="rounded-2xl border border-border bg-surface/50 p-5">
+        <div className="mb-3 flex items-center gap-2">
+          <span className="grid size-8 place-items-center rounded-lg bg-accent-muted text-primary">
+            <Wand2 className="size-4" />
+          </span>
+          <p className="text-sm font-medium">Describe your design system</p>
+        </div>
+        <Textarea
+          autoFocus
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="e.g. A premium travel booking app — warm sand and deep ocean blue, elegant serif headings, generous spacing, supports dark mode."
+          className="min-h-32"
+          onKeyDown={(e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !busy) onSubmit();
+          }}
+        />
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          {PROMPT_EXAMPLES.map((ex) => (
+            <button
+              key={ex}
+              type="button"
+              onClick={() => onChange(ex)}
+              className="rounded-full border border-border bg-background/40 px-3 py-1 text-left text-xs text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
+            >
+              {ex.length > 48 ? ex.slice(0, 46) + "…" : ex}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-5 flex items-center justify-between gap-2">
+          <Button variant="ghost" size="sm" onClick={onBack}>
+            <ArrowLeft className="size-4" />
+            Back
+          </Button>
+          <Button onClick={onSubmit} disabled={busy || value.trim().length < 4}>
+            {busy ? <Loader2 className="size-4 animate-spin" /> : <Wand2 className="size-4" />}
+            {busy ? "Reading…" : "Draft my system"}
+          </Button>
+        </div>
+      </div>
+      <p className="mt-3 text-center text-xs text-muted-foreground">
+        Prefer structured inputs?{" "}
+        <button
+          type="button"
+          onClick={onGuided}
+          className="font-medium text-primary hover:underline"
+        >
+          Use the guided form
+        </button>
+        .
       </p>
     </div>
   );
@@ -330,8 +453,15 @@ function RecognitionReview({
             <Check className="size-3" /> Recognized
           </Badge>
           <span className="text-xs text-muted-foreground">
-            from {brief.source === "image" ? "image" : "file"}
-            {brief.sourceName ? ` · ${brief.sourceName}` : ""}
+            from{" "}
+            {brief.source === "image"
+              ? "image"
+              : brief.source === "prompt"
+                ? "your description"
+                : "file"}
+            {brief.sourceName && brief.source !== "prompt"
+              ? ` · ${brief.sourceName}`
+              : ""}
           </span>
         </div>
 

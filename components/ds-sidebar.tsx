@@ -7,13 +7,11 @@ import {
   Sparkles,
   Layers,
   Settings,
-  Plus,
   PanelLeftClose,
   PanelLeft,
 } from "lucide-react";
 import { useState } from "react";
 import { Logo, LogoMark } from "@/components/logo";
-import { Button } from "@/components/ui/button";
 import { useDesignSystems } from "@/hooks/use-design-system";
 import { cn } from "@/lib/utils";
 
@@ -63,15 +61,6 @@ export function DsSidebar() {
           <PanelLeft className="size-4" />
         </button>
       )}
-
-      <div className="px-3">
-        <Button asChild className="w-full justify-center gap-2" size={collapsed ? "icon" : "default"}>
-          <Link href="/new">
-            <Plus className="size-4" />
-            {!collapsed && "New design system"}
-          </Link>
-        </Button>
-      </div>
 
       <nav className="mt-4 flex flex-col gap-1 px-3">
         {NAV.map(({ href, label, icon: Icon }) => (

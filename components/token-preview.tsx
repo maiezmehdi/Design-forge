@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { wcagLevel } from "@/lib/color";
 import { auditContrast } from "@/lib/generator";
+import { loadGoogleFonts, primaryFamily } from "@/lib/fonts";
 import { Badge } from "@/components/ui/badge";
 import type { DesignTokens, DTCGToken, TokenGroup } from "@/lib/types";
 
@@ -65,6 +66,13 @@ export function TokenPreview({ tokens }: { tokens: DesignTokens }) {
 
   const fontSizes = Object.entries(tokens.typography.fontSize);
   const headingFamily = val(tokens.typography.fontFamily.heading);
+  const bodyFamily = val(tokens.typography.fontFamily.body);
+  const monoFamily = val(tokens.typography.fontFamily.mono);
+
+  // Load the system's typefaces so the specimen renders in them.
+  useEffect(() => {
+    loadGoogleFonts([headingFamily, bodyFamily, monoFamily]);
+  }, [headingFamily, bodyFamily, monoFamily]);
 
   return (
     <div className="flex flex-col gap-8">
@@ -100,7 +108,12 @@ export function TokenPreview({ tokens }: { tokens: DesignTokens }) {
 
       {/* Typography */}
       <section>
-        <SectionTitle>Type scale</SectionTitle>
+        <SectionTitle>Typography</SectionTitle>
+        <div className="mb-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          <FontCard role="Heading" family={headingFamily} sample="Ag" />
+          <FontCard role="Body" family={bodyFamily} sample="Ag" />
+          <FontCard role="Mono" family={monoFamily} sample="{ }" />
+        </div>
         <div className="flex flex-col divide-y divide-border rounded-xl border border-border bg-surface/40">
           {fontSizes
             .slice()
@@ -184,6 +197,35 @@ export function TokenPreview({ tokens }: { tokens: DesignTokens }) {
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
     <h3 className="mb-3 text-sm font-semibold tracking-tight text-foreground">{children}</h3>
+  );
+}
+
+function FontCard({
+  role,
+  family,
+  sample,
+}: {
+  role: string;
+  family: string;
+  sample: string;
+}) {
+  return (
+    <div className="flex items-center gap-3 rounded-lg border border-border bg-surface/40 p-3">
+      <span
+        className="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-muted text-xl text-primary"
+        style={{ fontFamily: family }}
+      >
+        {sample}
+      </span>
+      <div className="min-w-0">
+        <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
+          {role}
+        </p>
+        <p className="truncate text-sm font-medium" style={{ fontFamily: family }}>
+          {primaryFamily(family)}
+        </p>
+      </div>
+    </div>
   );
 }
 

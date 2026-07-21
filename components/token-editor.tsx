@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Save } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { FontPicker } from "@/components/font-picker";
+import { loadGoogleFonts } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import type { DesignTokens, DTCGToken } from "@/lib/types";
 
@@ -53,6 +55,15 @@ export function TokenEditor({
   const [active, setActive] = useState(groupNames[0]);
   const [saved, setSaved] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Load the active typefaces so the picker and previews render in them.
+  useEffect(() => {
+    loadGoogleFonts([
+      String(tokens.typography.fontFamily.heading.$value),
+      String(tokens.typography.fontFamily.body.$value),
+      String(tokens.typography.fontFamily.mono.$value),
+    ]);
+  }, [tokens]);
 
   // Debounced auto-save indicator.
   const commit = (path: string[], value: string | number) => {
@@ -119,6 +130,7 @@ function TokenRow({
 }) {
   const isColor = entry.token.$type === "color";
   const isNumber = entry.token.$type === "number";
+  const isFont = entry.token.$type === "fontFamily";
   const [value, setValue] = useState(String(entry.token.$value));
 
   // Re-sync the input when the underlying token changes externally.
@@ -129,6 +141,24 @@ function TokenRow({
     setValue(v);
     onCommit(entry.path, isNumber ? Number(v) || 0 : v);
   };
+
+  if (isFont) {
+    return (
+      <div className="flex items-center gap-3 rounded-lg border border-border bg-background/30 p-2.5">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-medium">{entry.key}</p>
+          {entry.token.$description && (
+            <p className="truncate text-[11px] text-muted-foreground">
+              {entry.token.$description}
+            </p>
+          )}
+        </div>
+        <div className="w-52 shrink-0">
+          <FontPicker value={value} onChange={(stack) => handle(stack)} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center gap-3 rounded-lg border border-border bg-background/30 p-2.5">

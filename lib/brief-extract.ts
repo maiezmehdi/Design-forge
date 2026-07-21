@@ -8,7 +8,7 @@ import type { Brief, FontPreference, Tone } from "./types";
 export interface ExtractedBrief extends Partial<Brief> {
   name: string;
   palette: string[]; // recognized colors, for the review UI
-  source: "file" | "image";
+  source: "file" | "image" | "prompt";
   sourceName?: string;
 }
 
