@@ -125,3 +125,21 @@ export function diffTokens(prev: DesignTokens, next: DesignTokens): TokenChange[
   }
   return changes;
 }
+
+/** Tally a change set by type. */
+export function changeCounts(changes: TokenChange[]): Record<TokenChange["type"], number> {
+  const counts = { added: 0, modified: 0, removed: 0 };
+  for (const c of changes) counts[c.type]++;
+  return counts;
+}
+
+/** A concise, human-readable one-line summary of a change set. */
+export function summarizeChanges(changes: TokenChange[]): string {
+  if (!changes.length) return "No token changes.";
+  const counts = changeCounts(changes);
+  const parts: string[] = [];
+  if (counts.modified) parts.push(`${counts.modified} modified`);
+  if (counts.added) parts.push(`${counts.added} added`);
+  if (counts.removed) parts.push(`${counts.removed} removed`);
+  return `${parts.join(", ")} token${changes.length === 1 ? "" : "s"}.`;
+}

@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import type { DesignTokens, FigmaSyncStatus } from "@/lib/types";
+import type { PushSummary } from "@/lib/figma-mcp";
 
 /** Figma sync state machine for the sync panel. */
 export function useFigmaSync(initial?: Partial<FigmaSyncStatus>) {
@@ -21,7 +22,7 @@ export function useFigmaSync(initial?: Partial<FigmaSyncStatus>) {
   }, []);
 
   const push = useCallback(
-    async (tokens: DesignTokens) => {
+    async (tokens: DesignTokens, darkMode = false) => {
       if (!status.fileId) return;
       setPushing(true);
       setStatus((s) => ({ ...s, error: undefined }));
@@ -29,7 +30,7 @@ export function useFigmaSync(initial?: Partial<FigmaSyncStatus>) {
         const res = await fetch("/api/figma/push", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fileId: status.fileId, tokens }),
+          body: JSON.stringify({ fileId: status.fileId, tokens, darkMode }),
         });
         if (!res.ok) throw new Error((await res.json()).error ?? "Push failed");
         const data = await res.json();
@@ -39,7 +40,11 @@ export function useFigmaSync(initial?: Partial<FigmaSyncStatus>) {
           pendingChanges: 0,
           error: undefined,
         }));
-        return data as { pushed: number; mocked: boolean };
+        return data as {
+          pushed: number;
+          mocked: boolean;
+          summary: PushSummary;
+        };
       } catch (e) {
         setStatus((s) => ({ ...s, error: (e as Error).message }));
         throw e;

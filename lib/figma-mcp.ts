@@ -1,14 +1,22 @@
-// Figma integration. Converts DTCG tokens to the Figma Variables API shape and
-// pushes them. In session 1 the Figma connection is mocked via FIGMA_API_KEY.
+// Figma integration. Converts DTCG tokens into a complete Figma Variables
+// payload — every collection, correct resolved types, per-variable
+// descriptions (the "comments" designers see in Figma), primitive aliases,
+// and Light/Dark modes — then pushes it.
+//
+// A real push requires FIGMA_API_KEY (maps to the Figma Variables REST API,
+// POST /v1/files/:key/variables). Without a key the full mapping is still
+// computed and summarized so the flow is demonstrable in mock mode.
 //
 // Setup (local MCP): npx figma-developer-mcp --figma-api-key=YOUR_KEY
 
-import { flattenTokens } from "./tokens";
-import type { DesignTokens } from "./types";
+import { SCALE_STEPS } from "./color";
+import type { DesignTokens, DTCGToken, DTCGType, TokenGroup } from "./types";
 
 export function isFigmaConfigured(): boolean {
   return Boolean(process.env.FIGMA_API_KEY);
 }
+
+export type FigmaType = "COLOR" | "FLOAT" | "STRING";
 
 interface FigmaColor {
   r: number;
@@ -16,6 +24,48 @@ interface FigmaColor {
   b: number;
   a: number;
 }
+
+export type FigmaValue =
+  | { kind: "COLOR"; value: FigmaColor }
+  | { kind: "FLOAT"; value: number }
+  | { kind: "STRING"; value: string }
+  | { kind: "ALIAS"; variable: string }; // references another variable by name
+
+export interface FigmaVariable {
+  name: string;
+  collection: string;
+  resolvedType: FigmaType;
+  description: string;
+  valuesByMode: Record<string, FigmaValue>;
+}
+
+export interface FigmaCollection {
+  name: string;
+  modes: string[];
+}
+
+export interface PushCollectionStat {
+  name: string;
+  variables: number;
+  modes: string[];
+}
+
+export interface PushSummary {
+  totalVariables: number;
+  aliasCount: number;
+  withDescriptions: number;
+  modes: string[];
+  collections: PushCollectionStat[];
+}
+
+export interface FigmaPushPlan {
+  collections: FigmaCollection[];
+  variables: FigmaVariable[];
+  summary: PushSummary;
+}
+
+const LIGHT = "Light";
+const DARK = "Dark";
 
 function hexToFigmaColor(hex: string): FigmaColor {
   const clean = hex.replace("#", "");
@@ -25,64 +75,242 @@ function hexToFigmaColor(hex: string): FigmaColor {
   return { r, g, b, a: 1 };
 }
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-// The Figma Variables API mapping layer is intentionally loosely typed.
-export function dtcgToFigmaVariables(tokens: DesignTokens) {
-  const collections: any[] = [
-    { name: "Primitives", modes: ["Light"] },
-    { name: "Semantics", modes: ["Light", "Dark"] },
-    { name: "Components", modes: ["Light"] },
-  ];
-  const variables: any[] = [];
-  const modes: any[] = [{ name: "Light" }, { name: "Dark" }];
+/** DTCG type → Figma resolved variable type. */
+function figmaType(type: DTCGType): FigmaType {
+  if (type === "color") return "COLOR";
+  if (type === "fontFamily" || type === "string") return "STRING";
+  return "FLOAT"; // dimension, number, fontWeight
+}
 
-  // Color primitives → "Primitives" collection
-  Object.entries(tokens.color.primitive).forEach(([name, token]) => {
+/** Convert a dimension/number token value to a Figma FLOAT (px, unitless). */
+function toFloat(value: string | number): number {
+  if (typeof value === "number") return value;
+  const match = value.trim().match(/^(-?[\d.]+)\s*(px|rem|em)?$/);
+  if (!match) return 0;
+  const n = parseFloat(match[1]);
+  if (match[2] === "rem" || match[2] === "em") {
+    return Math.round(n * 16 * 1000) / 1000;
+  }
+  return n;
+}
+
+function primitiveValue(token: DTCGToken, type: FigmaType): FigmaValue {
+  if (type === "COLOR") {
+    return { kind: "COLOR", value: hexToFigmaColor(String(token.$value)) };
+  }
+  if (type === "STRING") return { kind: "STRING", value: String(token.$value) };
+  return { kind: "FLOAT", value: toFloat(token.$value) };
+}
+
+// Mirror a scale step to its opposite end (50<->950, 100<->900, ...) for a
+// principled Light -> Dark inversion of neutral-based semantic colors.
+function invertStep(step: number): number {
+  const i = SCALE_STEPS.indexOf(step as (typeof SCALE_STEPS)[number]);
+  if (i === -1) return step;
+  return SCALE_STEPS[SCALE_STEPS.length - 1 - i];
+}
+
+/**
+ * Build a complete Figma Variables push plan from a DTCG token object.
+ * `darkMode` adds a Dark mode to the Semantics collection with values derived
+ * by inverting the neutral ramp for background/foreground/border groups.
+ */
+export function buildFigmaPushPlan(
+  tokens: DesignTokens,
+  darkMode: boolean,
+): FigmaPushPlan {
+  const variables: FigmaVariable[] = [];
+
+  const collections: FigmaCollection[] = [
+    { name: "Primitives", modes: [LIGHT] },
+    { name: "Semantics", modes: darkMode ? [LIGHT, DARK] : [LIGHT] },
+    { name: "Components", modes: [LIGHT] },
+    { name: "Typography", modes: [LIGHT] },
+    { name: "Spacing", modes: [LIGHT] },
+    { name: "Radius", modes: [LIGHT] },
+    { name: "Elevation", modes: [LIGHT] },
+    { name: "Z-Index", modes: [LIGHT] },
+  ];
+
+  // Map primitive hex -> variable name so semantic/component colors can alias
+  // primitives instead of duplicating raw hex values.
+  const primitiveNameByHex = new Map<string, string>();
+  for (const [name, token] of Object.entries(tokens.color.primitive)) {
+    if (token.$type === "color") {
+      primitiveNameByHex.set(
+        String(token.$value).toLowerCase(),
+        `color/primitive/${name}`,
+      );
+    }
     variables.push({
       name: `color/primitive/${name}`,
       collection: "Primitives",
       resolvedType: "COLOR",
-      valuesByMode: { Light: hexToFigmaColor(String(token.$value)) },
+      description: token.$description ?? "",
+      valuesByMode: { [LIGHT]: primitiveValue(token, "COLOR") },
     });
-  });
+  }
 
-  // Semantic tokens → "Semantics" collection
-  Object.entries(tokens.color.semantic).forEach(([group, entries]) => {
-    Object.entries(entries).forEach(([name, token]) => {
+  const neutralStepOf = (variableName: string): number | null => {
+    const m = variableName.match(/\/neutral-(\d+)$/);
+    return m ? Number(m[1]) : null;
+  };
+
+  // Emit a semantic/component color, aliasing a primitive when the hex matches.
+  const emitSemanticColor = (
+    fullName: string,
+    collection: string,
+    token: DTCGToken,
+    group: string,
+  ) => {
+    const hex = String(token.$value).toLowerCase();
+    const aliasName = primitiveNameByHex.get(hex);
+    const light: FigmaValue = aliasName
+      ? { kind: "ALIAS", variable: aliasName }
+      : { kind: "COLOR", value: hexToFigmaColor(hex) };
+
+    const valuesByMode: Record<string, FigmaValue> = { [LIGHT]: light };
+
+    if (darkMode && collection === "Semantics") {
+      const invertable = ["background", "foreground", "border"].includes(group);
+      const step = aliasName ? neutralStepOf(aliasName) : null;
+      if (invertable && step !== null) {
+        valuesByMode[DARK] = {
+          kind: "ALIAS",
+          variable: `color/primitive/neutral-${invertStep(step)}`,
+        };
+      } else {
+        valuesByMode[DARK] = light; // brand/status stay constant across modes
+      }
+    }
+
+    variables.push({
+      name: fullName,
+      collection,
+      resolvedType: "COLOR",
+      description: token.$description ?? "",
+      valuesByMode,
+    });
+  };
+
+  for (const [group, entries] of Object.entries(tokens.color.semantic)) {
+    for (const [name, token] of Object.entries(entries as TokenGroup)) {
+      emitSemanticColor(
+        `color/semantic/${group}/${name}`,
+        "Semantics",
+        token,
+        group,
+      );
+    }
+  }
+
+  for (const [group, entries] of Object.entries(tokens.color.component)) {
+    for (const [name, token] of Object.entries(entries as TokenGroup)) {
+      emitSemanticColor(
+        `color/component/${group}/${name}`,
+        "Components",
+        token,
+        group,
+      );
+    }
+  }
+
+  // Non-color collections — a generic group walker.
+  const pushGroup = (
+    group: TokenGroup,
+    collection: string,
+    prefix: string,
+  ) => {
+    for (const [name, token] of Object.entries(group)) {
+      const type = figmaType(token.$type);
       variables.push({
-        name: `color/semantic/${group}/${name}`,
-        collection: "Semantics",
-        resolvedType: "COLOR",
-        valuesByMode: { Light: hexToFigmaColor(String(token.$value)) },
+        name: `${prefix}/${name}`,
+        collection,
+        resolvedType: type,
+        description: token.$description ?? "",
+        valuesByMode: { [LIGHT]: primitiveValue(token, type) },
       });
-    });
-  });
+    }
+  };
 
-  // Component tokens → "Components" collection
-  Object.entries(tokens.color.component).forEach(([group, entries]) => {
-    Object.entries(entries).forEach(([name, token]) => {
-      variables.push({
-        name: `color/component/${group}/${name}`,
-        collection: "Components",
-        resolvedType: "COLOR",
-        valuesByMode: { Light: hexToFigmaColor(String(token.$value)) },
-      });
-    });
-  });
+  pushGroup(tokens.typography.fontFamily, "Typography", "font/family");
+  pushGroup(tokens.typography.fontSize, "Typography", "font/size");
+  pushGroup(tokens.typography.fontWeight, "Typography", "font/weight");
+  pushGroup(tokens.typography.lineHeight, "Typography", "font/leading");
+  pushGroup(tokens.typography.letterSpacing, "Typography", "font/tracking");
+  pushGroup(tokens.spacing, "Spacing", "space");
+  pushGroup(tokens.borderRadius, "Radius", "radius");
+  pushGroup(tokens.shadow, "Elevation", "shadow");
+  pushGroup(tokens.zIndex, "Z-Index", "z");
 
-  return { collections, variables, modes };
+  // Summary.
+  const aliasCount = variables.filter((v) =>
+    Object.values(v.valuesByMode).some((m) => m.kind === "ALIAS"),
+  ).length;
+  const withDescriptions = variables.filter((v) => v.description.trim()).length;
+  const collectionStats: PushCollectionStat[] = collections.map((c) => ({
+    name: c.name,
+    modes: c.modes,
+    variables: variables.filter((v) => v.collection === c.name).length,
+  }));
+
+  return {
+    collections,
+    variables,
+    summary: {
+      totalVariables: variables.length,
+      aliasCount,
+      withDescriptions,
+      modes: darkMode ? [LIGHT, DARK] : [LIGHT],
+      collections: collectionStats,
+    },
+  };
+}
+
+/** Total number of Figma variables a token set maps to. */
+export function countFigmaVariables(tokens: DesignTokens): number {
+  return buildFigmaPushPlan(tokens, false).summary.totalVariables;
+}
+
+/** Summarize what a push would send, for the sync panel UI. */
+export function figmaPushSummary(
+  tokens: DesignTokens,
+  darkMode: boolean,
+): PushSummary {
+  return buildFigmaPushPlan(tokens, darkMode).summary;
+}
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// The Figma REST boundary is intentionally loosely typed.
+function toRestPayload(plan: FigmaPushPlan): any {
+  return {
+    variableCollections: plan.collections.map((c) => ({
+      action: "CREATE",
+      name: c.name,
+      modes: c.modes,
+    })),
+    variables: plan.variables.map((v) => ({
+      action: "CREATE",
+      name: v.name,
+      variableCollection: v.collection,
+      resolvedType: v.resolvedType,
+      description: v.description,
+      valuesByMode: v.valuesByMode,
+    })),
+  };
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 export async function pushTokensToFigma(
   fileId: string,
   tokens: DesignTokens,
-): Promise<{ pushed: number }> {
-  const figmaVariables = dtcgToFigmaVariables(tokens);
+  darkMode: boolean,
+): Promise<{ pushed: number; summary: PushSummary }> {
+  const plan = buildFigmaPushPlan(tokens, darkMode);
 
   if (!isFigmaConfigured()) {
-    // Mocked path for session 1 — no real Figma key configured.
-    return { pushed: figmaVariables.variables.length };
+    // Mock path — no real Figma key configured. Full plan still computed.
+    return { pushed: plan.summary.totalVariables, summary: plan.summary };
   }
 
   const response = await fetch(
@@ -93,18 +321,14 @@ export async function pushTokensToFigma(
         "X-Figma-Token": process.env.FIGMA_API_KEY!,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        variableCollections: figmaVariables.collections,
-        variables: figmaVariables.variables,
-        variableModes: figmaVariables.modes,
-      }),
+      body: JSON.stringify(toRestPayload(plan)),
     },
   );
 
   if (!response.ok) {
     throw new Error(`Figma API error: ${response.statusText}`);
   }
-  return { pushed: figmaVariables.variables.length };
+  return { pushed: plan.summary.totalVariables, summary: plan.summary };
 }
 
 /** Pull component names from a Figma file (mocked when unconfigured). */
@@ -131,10 +355,4 @@ export async function pullComponentsFromFigma(
     name: c.name,
     nodeId: c.node_id,
   }));
-}
-
-export function countFigmaVariables(tokens: DesignTokens): number {
-  return Object.keys(flattenTokens(tokens)).filter((k) =>
-    k.startsWith("color."),
-  ).length;
 }

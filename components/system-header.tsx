@@ -13,6 +13,7 @@ export function SystemHeader({ system }: { system: DesignSystem }) {
     { href: base, label: "Overview" },
     { href: `${base}/tokens`, label: "Tokens" },
     { href: `${base}/components`, label: "Components" },
+    { href: `${base}/history`, label: "History" },
     { href: `${base}/figma`, label: "Figma" },
   ];
 

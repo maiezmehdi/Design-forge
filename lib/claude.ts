@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { generateDesignSystemLocal } from "./generator";
 import { localComponentDoc } from "./component-docs";
-import type { Brief, ComponentDoc, DesignTokens } from "./types";
+import { diffTokens, flattenTokens, summarizeChanges } from "./tokens";
+import type { Brief, ComponentDoc, DesignTokens, TokenChange } from "./types";
 
 export const DS_GENERATOR_SYSTEM = `You are an expert design system architect with 15+ years of experience building design systems for top-tier product companies. You understand design tokens deeply, including the W3C DTCG standard format.
 
@@ -95,6 +96,53 @@ export async function generateDesignSystem(brief: Brief): Promise<DesignTokens> 
   } catch {
     // Any API/parse failure degrades gracefully to the local generator.
     return generateDesignSystemLocal(brief);
+  }
+}
+
+/**
+ * Generate a changelog describing what changed between two token versions.
+ * Uses Claude when a key is present (for a richer narrative), otherwise —
+ * and on any failure — falls back to a deterministic local summary computed
+ * from the structural diff.
+ */
+export async function generateChangelog(
+  prev: DesignTokens,
+  next: DesignTokens,
+): Promise<string> {
+  const changes = diffTokens(prev, next);
+  if (changes.length === 0) return "No token changes.";
+
+  const headline = summarizeChanges(changes);
+  if (!hasAnthropicKey()) return headline;
+
+  try {
+    const response = await client().messages.create({
+      model: MODEL,
+      max_tokens: 1000,
+      system: CHANGELOG_SYSTEM,
+      messages: [
+        {
+          role: "user",
+          content: `Previous token values (flattened path -> value):
+${JSON.stringify(flattenTokens(prev))}
+
+New token values (flattened path -> value):
+${JSON.stringify(flattenTokens(next))}
+
+Return the JSON array of change objects. Start directly with the array.`,
+        },
+      ],
+    });
+    const text =
+      response.content[0].type === "text" ? response.content[0].text : "";
+    const parsed = JSON.parse(extractJson(text)) as TokenChange[];
+    const notes = parsed
+      .map((c) => c?.description?.trim())
+      .filter(Boolean)
+      .slice(0, 3);
+    return notes.length ? `${headline} ${notes.join(" ")}` : headline;
+  } catch {
+    return headline;
   }
 }
 

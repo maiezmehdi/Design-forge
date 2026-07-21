@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Shapes as Figma, Link2, Unlink, UploadCloud, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Shapes as Figma, Link2, Unlink, UploadCloud, Loader2, CheckCircle2, AlertTriangle, Link, MessageSquareText, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useFigmaSync } from "@/hooks/use-figma-sync";
-import { countFigmaVariables } from "@/lib/figma-mcp";
+import { countFigmaVariables, figmaPushSummary } from "@/lib/figma-mcp";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import type { DesignSystem } from "@/lib/types";
@@ -30,17 +30,18 @@ export function FigmaSyncPanel({
   });
   const [fileInput, setFileInput] = useState(system.figma_file_id ?? "");
 
-  const variableCount = countFigmaVariables(system.tokens);
+  const summary = figmaPushSummary(system.tokens, system.brief.darkMode);
+  const variableCount = summary.totalVariables;
 
   const handlePush = async () => {
     try {
-      const res = await push(system.tokens);
+      const res = await push(system.tokens, system.brief.darkMode);
       const at = new Date().toISOString();
       onSynced?.(status.fileId!, at);
       toast({
         variant: "success",
         title: "Pushed to Figma",
-        description: `${res?.pushed ?? variableCount} variables synced${res?.mocked ? " (mock mode)" : ""}.`,
+        description: `${res?.pushed ?? variableCount} variables across ${summary.collections.length} collections${res?.mocked ? " (mock mode)" : ""}.`,
       });
     } catch (e) {
       toast({ variant: "error", title: "Push failed", description: (e as Error).message });
@@ -124,11 +125,34 @@ export function FigmaSyncPanel({
               />
             </div>
 
-            <div className="rounded-lg border border-border bg-background/40 px-3.5 py-2.5">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span className="size-2 rounded-full bg-warning" />
-                {variableCount} tokens changed since last push
-              </div>
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="neutral">
+                <Layers className="size-3" /> {summary.collections.length} collections
+              </Badge>
+              <Badge variant="neutral">{summary.modes.join(" + ")} mode{summary.modes.length > 1 ? "s" : ""}</Badge>
+              <Badge variant="neutral">
+                <Link className="size-3" /> {summary.aliasCount} aliases
+              </Badge>
+              <Badge variant="neutral">
+                <MessageSquareText className="size-3" /> {summary.withDescriptions} described
+              </Badge>
+            </div>
+
+            <div className="overflow-hidden rounded-lg border border-border bg-background/40">
+              <ul className="divide-y divide-border/60">
+                {summary.collections.map((c) => (
+                  <li
+                    key={c.name}
+                    className="flex items-center justify-between px-3.5 py-2 text-xs"
+                  >
+                    <span className="font-medium text-foreground">{c.name}</span>
+                    <span className="flex items-center gap-2 text-muted-foreground">
+                      <span>{c.modes.join(" / ")}</span>
+                      <span className="tabular-nums">{c.variables}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
 
             <Button onClick={handlePush} disabled={pushing}>
@@ -150,8 +174,10 @@ export function FigmaSyncPanel({
         )}
 
         <p className="text-xs text-muted-foreground">
-          Tokens map to Figma collections: Primitives, Semantics, Components — with
-          Light/Dark modes. Rate-limited to 1 push / 2s.
+          Every token maps to a Figma Variable — colors, typography, spacing,
+          radius, elevation & z-index — carrying its DTCG description as the
+          variable comment. Semantic colors alias primitives; Light/Dark modes
+          included. Rate-limited to 1 push / 2s.
         </p>
       </CardContent>
     </Card>

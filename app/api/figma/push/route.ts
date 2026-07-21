@@ -5,14 +5,14 @@ import type { DesignTokens } from "@/lib/types";
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
-  let body: { fileId?: string; tokens?: DesignTokens };
+  let body: { fileId?: string; tokens?: DesignTokens; darkMode?: boolean };
   try {
     body = await req.json();
   } catch {
     return Response.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const { fileId, tokens } = body;
+  const { fileId, tokens, darkMode } = body;
   if (!fileId || !tokens) {
     return Response.json(
       { error: "fileId and tokens are required." },
@@ -21,9 +21,10 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const result = await pushTokensToFigma(fileId, tokens);
+    const result = await pushTokensToFigma(fileId, tokens, Boolean(darkMode));
     return Response.json({
       pushed: result.pushed,
+      summary: result.summary,
       mocked: !isFigmaConfigured(),
       syncedAt: new Date().toISOString(),
     });

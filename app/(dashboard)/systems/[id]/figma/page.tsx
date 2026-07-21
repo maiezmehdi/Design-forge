@@ -38,8 +38,8 @@ export default function FigmaPage() {
             </CardHeader>
             <CardContent className="flex flex-col gap-4 text-sm text-muted-foreground">
               <Step n={1} title="Connect a file" body="Paste a Figma file ID to link this system." />
-              <Step n={2} title="Map to variables" body="DTCG tokens convert to Figma Variables across Primitives, Semantics & Components collections." />
-              <Step n={3} title="Push" body="Variables sync with Light/Dark modes. Pushes are rate-limited to 1 / 2s." />
+              <Step n={2} title="Map to variables" body="Every token becomes a Figma Variable across 8 collections — Primitives, Semantics, Components, Typography, Spacing, Radius, Elevation & Z-Index — each carrying its description as a comment." />
+              <Step n={3} title="Push" body="Semantic colors alias primitives; Light/Dark modes sync together. Pushes are rate-limited to 1 / 2s." />
               <p className="rounded-lg border border-border bg-secondary/30 p-3 text-xs">
                 No FIGMA_API_KEY is set, so pushes run in mock mode — the full
                 mapping is computed and counted without hitting Figma.
