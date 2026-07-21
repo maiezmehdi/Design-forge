@@ -24,7 +24,7 @@ export default function LoginPage() {
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">Welcome back</h1>
       <p className="mt-1.5 text-sm text-muted-foreground">
-        Sign in to your DesignForge workspace.
+        Sign in to your Zenith Foundry workspace.
       </p>
 
       <form onSubmit={submit} className="mt-8 flex flex-col gap-4">

@@ -39,7 +39,7 @@ export function DsSidebar() {
       )}
     >
       <div className="flex h-16 items-center justify-between px-4">
-        <Link href="/" aria-label="DesignForge home">
+        <Link href="/" aria-label="Zenith Foundry home">
           {collapsed ? <LogoMark /> : <Logo />}
         </Link>
         <button
@@ -116,7 +116,7 @@ export function DsSidebar() {
                 )}
               >
                 <span
-                  className="size-3 shrink-0 rounded-full ring-1 ring-inset ring-white/10"
+                  className="size-3 shrink-0 rounded-full ring-1 ring-inset ring-black/5"
                   style={{ background: s.brief.colors.primary }}
                 />
                 <span className="truncate">{s.name}</span>

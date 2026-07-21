@@ -3,50 +3,51 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
-  DesignForge — app shell theme.
-  Dark-first, professional design-tool aesthetic.
-  Palette anchors (from the brief):
-    bg #09090B · surface #18181B · card #27272A · border #3F3F46
-    text #FAFAFA / #A1A1AA · accent #6C63FF · success #22D1A0
-    warning #F97316 · error #EF4444
+  Zenith Foundry — app shell theme.
+  Light-first, minimalist "Zen Precision" aesthetic.
+  Palette anchors (from the brand brief):
+    canvas #F9F9F9 · surface #FFFFFF · ink #1A1C1C · muted #464555
+    border #E5E5E5 · primary (Electric Indigo) #3525CD
+    error #BA1A1A · desaturated success/warning
+    Type: Geist · Shapes: generous pill radii (16px base) · soft shadows
 */
 
 :root {
-  --radius: 0.75rem;
+  --radius: 1rem;
 
-  --background: #09090b;
-  --foreground: #fafafa;
+  --background: #f9f9f9;
+  --foreground: #1a1c1c;
 
-  --surface: #18181b;
-  --card: #18181b;
-  --card-foreground: #fafafa;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --card-foreground: #1a1c1c;
 
-  --popover: #18181b;
-  --popover-foreground: #fafafa;
+  --popover: #ffffff;
+  --popover-foreground: #1a1c1c;
 
-  --muted: #27272a;
-  --muted-foreground: #a1a1aa;
+  --muted: #eeeeee;
+  --muted-foreground: #464555;
 
-  --accent: #6c63ff;
+  --accent: #3525cd;
   --accent-foreground: #ffffff;
-  --accent-muted: rgba(108, 99, 255, 0.12);
+  --accent-muted: rgba(53, 37, 205, 0.08);
 
-  --primary: #6c63ff;
+  --primary: #3525cd;
   --primary-foreground: #ffffff;
 
-  --secondary: #27272a;
-  --secondary-foreground: #fafafa;
+  --secondary: #f0f0f1;
+  --secondary-foreground: #1a1c1c;
 
-  --border: #27272a;
-  --border-strong: #3f3f46;
-  --input: #27272a;
-  --ring: #6c63ff;
+  --border: #e5e5e5;
+  --border-strong: #d4d2e0;
+  --input: #e5e5e5;
+  --ring: #3525cd;
 
-  --success: #22d1a0;
-  --warning: #f97316;
-  --error: #ef4444;
-  --destructive: #ef4444;
-  --destructive-foreground: #fafafa;
+  --success: #2f9e6f;
+  --warning: #c8891f;
+  --error: #ba1a1a;
+  --destructive: #ba1a1a;
+  --destructive-foreground: #ffffff;
 }
 
 @theme inline {
@@ -76,10 +77,11 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* Generous, pill-leaning scale: chips 8px · buttons/inputs 16px · cards 24px */
+  --radius-sm: 0.5rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.5rem;
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -90,7 +92,7 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
@@ -101,17 +103,17 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Ambient background for the app shell */
+/* Ambient background for the app shell — a whisper of indigo on the canvas */
 .df-aurora {
   background:
-    radial-gradient(60rem 60rem at 12% -10%, rgba(108, 99, 255, 0.16), transparent 55%),
-    radial-gradient(48rem 48rem at 100% 0%, rgba(34, 209, 160, 0.08), transparent 50%),
+    radial-gradient(60rem 60rem at 12% -10%, rgba(53, 37, 205, 0.06), transparent 55%),
+    radial-gradient(48rem 48rem at 100% 0%, rgba(77, 68, 227, 0.05), transparent 50%),
     var(--background);
 }
 
 ::selection {
-  background: rgba(108, 99, 255, 0.35);
-  color: #fff;
+  background: rgba(53, 37, 205, 0.16);
+  color: #1a1c1c;
 }
 
 /* Scrollbars */
@@ -120,12 +122,12 @@ body {
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2e2e35;
+  background: #d4d4d8;
   border-radius: 999px;
   border: 2px solid var(--background);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: #b8b8be;
 }
 
 @keyframes df-shimmer {
@@ -148,13 +150,13 @@ body {
 }
 @keyframes df-pulse-ring {
   0% {
-    box-shadow: 0 0 0 0 rgba(108, 99, 255, 0.45);
+    box-shadow: 0 0 0 0 rgba(53, 37, 205, 0.4);
   }
   70% {
-    box-shadow: 0 0 0 10px rgba(108, 99, 255, 0);
+    box-shadow: 0 0 0 10px rgba(53, 37, 205, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(108, 99, 255, 0);
+    box-shadow: 0 0 0 0 rgba(53, 37, 205, 0);
   }
 }
 .df-pulse-ring {

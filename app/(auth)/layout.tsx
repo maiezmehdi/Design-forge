@@ -15,22 +15,22 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <span className="text-primary">under 10 minutes.</span>
           </h2>
           <p className="mt-4 max-w-md text-sm text-muted-foreground">
-            DesignForge generates DTCG-standard tokens, writes component docs, and
-            syncs everything bidirectionally with Figma.
+            Zenith Foundry generates DTCG-standard tokens, writes component docs,
+            and syncs everything bidirectionally with Figma.
           </p>
         </div>
         <div className="flex gap-2">
-          {["#6C63FF", "#22D1A0", "#F97316", "#EF4444", "#3B82F6"].map((c) => (
+          {["#3525CD", "#4D44E3", "#2F9E6F", "#C8891F", "#BA1A1A"].map((c) => (
             <span
               key={c}
-              className="size-8 rounded-lg ring-1 ring-inset ring-white/10"
+              className="size-8 rounded-lg ring-1 ring-inset ring-black/5"
               style={{ background: c }}
             />
           ))}
         </div>
         <div
           className="pointer-events-none absolute -right-24 top-1/3 size-96 rounded-full blur-3xl"
-          style={{ background: "radial-gradient(circle, rgba(108,99,255,0.25), transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgba(53,37,205,0.18), transparent 70%)" }}
         />
       </div>
 

@@ -133,7 +133,7 @@ function TokenRow({
   return (
     <div className="flex items-center gap-3 rounded-lg border border-border bg-background/30 p-2.5">
       {isColor && (
-        <div className="relative size-9 shrink-0 overflow-hidden rounded-md ring-1 ring-inset ring-white/10">
+        <div className="relative size-9 shrink-0 overflow-hidden rounded-md ring-1 ring-inset ring-black/5">
           <div className="size-full" style={{ background: value }} />
           <input
             type="color"

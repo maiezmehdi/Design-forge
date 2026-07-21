@@ -54,7 +54,7 @@ export function BriefForm({
     industry: defaultBrief?.industry ?? "saas",
     tone: defaultBrief?.tone ?? "minimal",
     colors: {
-      primary: defaultBrief?.colors?.primary ?? "#6C63FF",
+      primary: defaultBrief?.colors?.primary ?? "#3525CD",
       secondary: defaultBrief?.colors?.secondary ?? "",
       accent: defaultBrief?.colors?.accent ?? "",
     },
@@ -227,7 +227,7 @@ export function BriefForm({
                   {t.swatch.map((c) => (
                     <span
                       key={c}
-                      className="h-6 flex-1 rounded-md ring-1 ring-inset ring-white/10"
+                      className="h-6 flex-1 rounded-md ring-1 ring-inset ring-black/5"
                       style={{ background: c }}
                     />
                   ))}
@@ -301,10 +301,10 @@ function ColorField({
         </Label>
       </div>
       <div className="flex items-center gap-3">
-        <div className="relative size-10 shrink-0 overflow-hidden rounded-lg ring-1 ring-inset ring-white/10">
+        <div className="relative size-10 shrink-0 overflow-hidden rounded-lg ring-1 ring-inset ring-black/5">
           <input
             type="color"
-            value={isHex(value) ? value : "#6C63FF"}
+            value={isHex(value) ? value : "#3525CD"}
             onChange={(e) => onChange(e.target.value.toUpperCase())}
             className="absolute -inset-2 h-[calc(100%+1rem)] w-[calc(100%+1rem)] cursor-pointer border-0 bg-transparent p-0"
             aria-label={`${label} swatch`}

@@ -102,7 +102,7 @@ function SystemCard({ system }: { system: DesignSystem }) {
         <CardContent className="p-5">
           <div className="-mt-9 mb-3 flex items-end justify-between">
             <span
-              className="size-12 rounded-xl border-4 border-surface ring-1 ring-inset ring-white/10"
+              className="size-12 rounded-xl border-4 border-surface ring-1 ring-inset ring-black/5"
               style={{ background: primary }}
             />
             <ArrowUpRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />

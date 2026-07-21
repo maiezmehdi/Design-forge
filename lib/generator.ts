@@ -90,7 +90,7 @@ function typeScale(base: number, ratio: number): Record<string, number> {
 
 export function generateDesignSystemLocal(brief: Brief): DesignTokens {
   const profile = TONE[brief.tone] ?? TONE.minimal;
-  const primary = brief.colors.primary || "#6C63FF";
+  const primary = brief.colors.primary || "#3525CD";
   const accent = brief.colors.accent || deriveAccent(primary);
   const secondary = brief.colors.secondary || primary;
 

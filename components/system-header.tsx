@@ -25,7 +25,7 @@ export function SystemHeader({ system }: { system: DesignSystem }) {
       <div className="mx-auto w-full max-w-6xl px-5 pt-8 sm:px-8">
         <div className="flex items-center gap-4">
           <span
-            className="size-12 shrink-0 rounded-xl ring-1 ring-inset ring-white/10"
+            className="size-12 shrink-0 rounded-xl ring-1 ring-inset ring-black/5"
             style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }}
           />
           <div>

@@ -15,7 +15,7 @@ function ScaleRow({ label, group }: { label: string; group: TokenGroup }) {
   return (
     <div>
       <p className="mb-2 text-xs font-medium capitalize text-muted-foreground">{label}</p>
-      <div className="flex overflow-hidden rounded-lg ring-1 ring-inset ring-white/5">
+      <div className="flex overflow-hidden rounded-lg ring-1 ring-inset ring-black/5">
         {entries.map(([name, token]) => (
           <div key={name} className="group relative flex-1">
             <div className="h-12 w-full" style={{ background: val(token) }} />
@@ -38,7 +38,7 @@ function SemanticSwatch({ name, token }: { name: string; token: DTCGToken }) {
   return (
     <div className="flex items-center gap-3 rounded-lg border border-border bg-surface/40 p-2.5">
       <span
-        className="size-9 shrink-0 rounded-md ring-1 ring-inset ring-white/10"
+        className="size-9 shrink-0 rounded-md ring-1 ring-inset ring-black/5"
         style={{ background: val(token) }}
       />
       <div className="min-w-0">
@@ -169,7 +169,7 @@ export function TokenPreview({ tokens }: { tokens: DesignTokens }) {
               <div key={name} className="flex items-center gap-3">
                 <span className="w-8 font-mono text-[11px] text-muted-foreground">{name}</span>
                 <div
-                  className="h-3 rounded bg-gradient-to-r from-primary to-[#8b84ff]"
+                  className="h-3 rounded bg-gradient-to-r from-primary to-[#6d64f5]"
                   style={{ width: val(token) }}
                 />
                 <span className="font-mono text-[11px] text-muted-foreground">{val(token)}</span>

@@ -4,7 +4,7 @@ export function LogoMark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "relative grid size-8 place-items-center rounded-lg bg-gradient-to-br from-primary to-[#8b84ff] text-primary-foreground shadow-[0_4px_14px_-4px_rgba(108,99,255,0.8)]",
+        "relative grid size-8 place-items-center rounded-lg bg-gradient-to-br from-primary to-[#4d44e3] text-primary-foreground shadow-[0_4px_14px_-4px_rgba(53,37,205,0.7)]",
         className,
       )}
     >
@@ -33,7 +33,7 @@ export function Logo({
       <LogoMark />
       {!collapsed && (
         <span className="text-[15px] font-semibold tracking-tight">
-          Design<span className="text-primary">Forge</span>
+          Zenith<span className="text-primary"> Foundry</span>
         </span>
       )}
     </div>
