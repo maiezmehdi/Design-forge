@@ -104,6 +104,7 @@ export interface DesignSystem {
   industry?: string;
   brief: Brief;
   tokens: DesignTokens;
+  docs?: Record<string, ComponentDoc>; // manually editable component documentation
   figma_file_id?: string;
   figma_synced_at?: string;
   created_at: string;

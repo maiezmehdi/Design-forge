@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sparkles, Loader2 } from "lucide-react";
 import { SystemHeader, SystemNotFound } from "@/components/system-header";
 import { ComponentDocCard } from "@/components/component-doc-card";
@@ -14,10 +14,20 @@ import type { ComponentDoc } from "@/lib/types";
 
 export default function ComponentsPage() {
   const { id } = useParams<{ id: string }>();
-  const { system, ready } = useDesignSystem(id);
+  const { system, ready, update } = useDesignSystem(id);
   const { toast } = useToast();
   const [docs, setDocs] = useState<Record<string, ComponentDoc>>({});
+  const [hydrated, setHydrated] = useState(false);
   const [bulk, setBulk] = useState(false);
+
+  // Load any previously saved (and manually edited) docs from the system.
+  useEffect(() => {
+    if (system && !hydrated) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDocs(system.docs ?? {});
+      setHydrated(true);
+    }
+  }, [system, hydrated]);
 
   if (!ready) {
     return (
@@ -27,6 +37,15 @@ export default function ComponentsPage() {
     );
   }
   if (!system) return <SystemNotFound />;
+
+  const persistDocs = (next: Record<string, ComponentDoc>) => {
+    setDocs(next);
+    update(system.id, { docs: next });
+  };
+
+  const saveDoc = (name: string, doc: ComponentDoc) => {
+    persistDocs({ ...docs, [name]: doc });
+  };
 
   const documentAll = async () => {
     setBulk(true);
@@ -42,7 +61,7 @@ export default function ComponentsPage() {
           return [name, data.doc as ComponentDoc] as const;
         }),
       );
-      setDocs(Object.fromEntries(results));
+      persistDocs({ ...docs, ...Object.fromEntries(results) });
       toast({ variant: "success", title: "All components documented" });
     } catch {
       toast({ variant: "error", title: "Documentation failed" });
@@ -59,7 +78,8 @@ export default function ComponentsPage() {
           <div>
             <h2 className="text-lg font-semibold tracking-tight">Component docs</h2>
             <p className="text-sm text-muted-foreground">
-              Generate precise, accessible documentation for each component.
+              Generate precise, accessible docs — then edit any text to match
+              your team&apos;s voice. Edits save automatically.
             </p>
           </div>
           <Button onClick={documentAll} disabled={bulk}>
@@ -70,10 +90,11 @@ export default function ComponentsPage() {
         <div className="flex flex-col gap-4">
           {CORE_COMPONENTS.map((name) => (
             <ComponentDocCard
-              key={name + (docs[name] ? "-done" : "")}
+              key={name}
               name={name}
               tokens={system.tokens}
               initialDoc={docs[name]}
+              onPersist={(doc) => saveDoc(name, doc)}
             />
           ))}
         </div>
