@@ -33,9 +33,14 @@ immediately:
 
 | Integration | Configured | Not configured |
 | --- | --- | --- |
-| Claude (`ANTHROPIC_API_KEY`) | AI generation & docs | Deterministic **local generator** |
+| AI (`GEMINI_API_KEY` or `ANTHROPIC_API_KEY`) | AI generation, docs & file/image recognition | Deterministic **local generator** + local recognition |
 | Supabase | Auth + DB | **Local browser storage** (seeded samples) |
 | Figma (`FIGMA_API_KEY`) | Real variable push | **Mock mode** (full mapping, counted) |
+
+The AI provider is auto-detected: **Gemini** is used first when a Gemini key
+is present (override the model with `GEMINI_MODEL`, default `gemini-2.0-flash`),
+otherwise **Claude** (`claude-sonnet-4-6`). Gemini's vision powers the
+image-upload recognition path.
 
 ## Getting started
 

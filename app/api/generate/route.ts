@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { generateDesignSystem, hasAnthropicKey } from "@/lib/claude";
+import { generateDesignSystem, hasAiKey } from "@/lib/claude";
 import type { Brief, GenerationEvent } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -62,8 +62,8 @@ export async function POST(req: NextRequest) {
             phase,
             label,
             progress: (i + 0.5) / (PHASES.length + 1),
-            message: hasAnthropicKey()
-              ? "Claude is composing tokens…"
+            message: hasAiKey()
+              ? "AI is composing tokens…"
               : "Composing tokens locally…",
           });
           await new Promise((r) => setTimeout(r, 260));

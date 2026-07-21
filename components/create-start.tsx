@@ -22,8 +22,52 @@ import {
   prettifyFileName,
   type ExtractedBrief,
 } from "@/lib/brief-extract";
+import type { Brief } from "@/lib/types";
 
 const FILE_ACCEPT = ".md,.markdown,.json,.yaml,.yml,.txt";
+
+interface ApiBrief extends Brief {
+  palette?: string[];
+}
+
+async function fileToBase64(file: File): Promise<string> {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < buf.length; i++) binary += String.fromCharCode(buf[i]);
+  return btoa(binary);
+}
+
+/** Ask the AI recognition route to extract a brief; null means fall back to local. */
+async function aiExtract(
+  payload: Record<string, unknown>,
+  source: "file" | "image",
+  sourceName: string,
+): Promise<ExtractedBrief | null> {
+  try {
+    const res = await fetch("/api/extract", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { brief: ApiBrief | null };
+    if (!data.brief) return null;
+    const b = data.brief;
+    return {
+      name: b.name,
+      industry: b.industry,
+      tone: b.tone,
+      colors: b.colors,
+      fontPreference: b.fontPreference,
+      darkMode: b.darkMode,
+      palette: b.palette ?? [],
+      source,
+      sourceName,
+    };
+  } catch {
+    return null;
+  }
+}
 
 export function CreateStart({
   onDescribe,
@@ -42,12 +86,18 @@ export function CreateStart({
     setBusy("file");
     try {
       const text = await file.text();
-      const brief = parseBriefFromText(text, file.name);
+      // Try AI recognition first; fall back to local heuristics.
+      const ai = await aiExtract(
+        { kind: "file", text, filename: file.name },
+        "file",
+        file.name,
+      );
+      const brief = ai ?? parseBriefFromText(text, file.name);
       setPreview(brief);
       toast({
         variant: "success",
         title: "File recognized",
-        description: `Extracted a brief from ${file.name}.`,
+        description: `${ai ? "AI extracted" : "Extracted"} a brief from ${file.name}.`,
       });
     } catch {
       toast({ variant: "error", title: "Couldn't read that file" });
@@ -59,18 +109,31 @@ export function CreateStart({
   const handleImage = async (file: File) => {
     setBusy("image");
     try {
-      const palette = await extractPaletteFromImage(file);
-      if (palette.length === 0) throw new Error("no colors");
-      const brief = briefFromPalette(
-        palette,
-        prettifyFileName(file.name),
+      // Try AI vision first; fall back to local palette extraction.
+      const base64 = await fileToBase64(file);
+      const ai = await aiExtract(
+        {
+          kind: "image",
+          imageBase64: base64,
+          mimeType: file.type || "image/png",
+          filename: file.name,
+        },
+        "image",
         file.name,
       );
+      let brief = ai;
+      if (!brief) {
+        const palette = await extractPaletteFromImage(file);
+        if (palette.length === 0) throw new Error("no colors");
+        brief = briefFromPalette(palette, prettifyFileName(file.name), file.name);
+      }
       setPreview(brief);
       toast({
         variant: "success",
         title: "Image recognized",
-        description: `Pulled ${palette.length} colors from ${file.name}.`,
+        description: ai
+          ? `AI read the palette from ${file.name}.`
+          : `Pulled colors from ${file.name}.`,
       });
     } catch {
       toast({ variant: "error", title: "Couldn't read colors from that image" });
