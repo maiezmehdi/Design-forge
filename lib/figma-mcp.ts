@@ -313,6 +313,24 @@ async function figmaError(response: Response): Promise<Error> {
   );
 }
 
+type FileAccess = "ok" | "forbidden" | "notfound" | "unknown";
+
+/** Probe file access via GET /v1/files (available on all plans). */
+async function checkFileAccess(fileId: string, key: string): Promise<FileAccess> {
+  try {
+    const res = await fetch(
+      `https://api.figma.com/v1/files/${fileId}?depth=1`,
+      { headers: { "X-Figma-Token": key } },
+    );
+    if (res.ok) return "ok";
+    if (res.status === 403) return "forbidden";
+    if (res.status === 404) return "notfound";
+    return "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
 export async function pushTokensToFigma(
   fileId: string,
   tokens: DesignTokens,
@@ -339,8 +357,39 @@ export async function pushTokensToFigma(
     },
   );
 
-  if (!response.ok) throw await figmaError(response);
-  return { pushed: plan.summary.totalVariables, summary: plan.summary, mocked: false };
+  if (response.ok) {
+    return { pushed: plan.summary.totalVariables, summary: plan.summary, mocked: false };
+  }
+
+  // A 404 from the variables endpoint is ambiguous: bad file ID / no access,
+  // OR the file isn't in an Enterprise org (the Variables write API is
+  // Enterprise-only and 404s elsewhere). Disambiguate with a file probe.
+  if (response.status === 404) {
+    const access = await checkFileAccess(fileId, key);
+    if (access === "notfound") {
+      throw new Error(
+        "Figma file not found. Copy just the FILE_ID from the URL figma.com/design/FILE_ID/… (not the whole link).",
+      );
+    }
+    if (access === "forbidden") {
+      throw new Error(
+        "Your token can't access this file. Use a token from an account that has access to it.",
+      );
+    }
+    if (access === "ok") {
+      throw new Error(
+        "The file is reachable, but Figma's Variables write API returned 404. That API requires an Enterprise plan (file_variables:write scope) — your file ID and token are correct, the plan doesn't allow variable writes via API.",
+      );
+    }
+  }
+
+  if (response.status === 403) {
+    throw new Error(
+      "Figma denied the write (403). The token needs the file_variables:write scope and Enterprise access to write variables.",
+    );
+  }
+
+  throw await figmaError(response);
 }
 
 /** Pull component names from a Figma file (mocked when no key is available). */
