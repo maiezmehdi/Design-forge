@@ -48,6 +48,19 @@ npm run dev                  # http://localhost:3000
 Add real AI generation by setting `ANTHROPIC_API_KEY`. See `.env.example` for
 the full list.
 
+## Deploy
+
+The app is a standard Next.js 16 App Router project and deploys to Vercel with
+no configuration:
+
+1. Import the repository in Vercel — the Next.js framework preset is detected
+   automatically.
+2. Deploy. Because every integration degrades gracefully, the build and runtime
+   work with **zero environment variables**.
+3. Optionally add any of the keys from `.env.example` (Claude, Supabase, Figma)
+   in **Project → Settings → Environment Variables** to enable the live
+   integrations, then redeploy.
+
 ## Project layout
 
 ```
