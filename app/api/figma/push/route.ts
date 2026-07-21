@@ -1,11 +1,16 @@
 import { NextRequest } from "next/server";
-import { isFigmaConfigured, pushTokensToFigma } from "@/lib/figma-mcp";
+import { pushTokensToFigma } from "@/lib/figma-mcp";
 import type { DesignTokens } from "@/lib/types";
 
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
-  let body: { fileId?: string; tokens?: DesignTokens; darkMode?: boolean };
+  let body: {
+    fileId?: string;
+    tokens?: DesignTokens;
+    darkMode?: boolean;
+    apiKey?: string;
+  };
   try {
     body = await req.json();
   } catch {
@@ -13,6 +18,7 @@ export async function POST(req: NextRequest) {
   }
 
   const { fileId, tokens, darkMode } = body;
+  const apiKey = req.headers.get("x-figma-token") ?? body.apiKey;
   if (!fileId || !tokens) {
     return Response.json(
       { error: "fileId and tokens are required." },
@@ -21,11 +27,16 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const result = await pushTokensToFigma(fileId, tokens, Boolean(darkMode));
+    const result = await pushTokensToFigma(
+      fileId,
+      tokens,
+      Boolean(darkMode),
+      apiKey ?? undefined,
+    );
     return Response.json({
       pushed: result.pushed,
       summary: result.summary,
-      mocked: !isFigmaConfigured(),
+      mocked: result.mocked,
       syncedAt: new Date().toISOString(),
     });
   } catch (err) {

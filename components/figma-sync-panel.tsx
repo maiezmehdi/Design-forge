@@ -1,13 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { Shapes as Figma, Link2, Unlink, UploadCloud, Loader2, CheckCircle2, AlertTriangle, Link, MessageSquareText, Layers } from "lucide-react";
+import { Shapes as Figma, Link2, Unlink, UploadCloud, Loader2, CheckCircle2, AlertTriangle, Link as LinkIcon, MessageSquareText, Layers, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useFigmaSync } from "@/hooks/use-figma-sync";
+import { useIntegrations } from "@/hooks/use-integrations";
 import { countFigmaVariables, figmaPushSummary } from "@/lib/figma-mcp";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
@@ -21,6 +23,8 @@ export function FigmaSyncPanel({
   onSynced?: (fileId: string, at: string) => void;
 }) {
   const { toast } = useToast();
+  const { integrations } = useIntegrations();
+  const figmaKey = integrations.figmaApiKey;
   const { status, pushing, connect, disconnect, push } = useFigmaSync({
     connected: Boolean(system.figma_file_id),
     fileId: system.figma_file_id,
@@ -35,7 +39,7 @@ export function FigmaSyncPanel({
 
   const handlePush = async () => {
     try {
-      const res = await push(system.tokens, system.brief.darkMode);
+      const res = await push(system.tokens, system.brief.darkMode, figmaKey);
       const at = new Date().toISOString();
       onSynced?.(status.fileId!, at);
       toast({
@@ -131,7 +135,7 @@ export function FigmaSyncPanel({
               </Badge>
               <Badge variant="neutral">{summary.modes.join(" + ")} mode{summary.modes.length > 1 ? "s" : ""}</Badge>
               <Badge variant="neutral">
-                <Link className="size-3" /> {summary.aliasCount} aliases
+                <LinkIcon className="size-3" /> {summary.aliasCount} aliases
               </Badge>
               <Badge variant="neutral">
                 <MessageSquareText className="size-3" /> {summary.withDescriptions} described
@@ -154,6 +158,26 @@ export function FigmaSyncPanel({
                 ))}
               </ul>
             </div>
+
+            {figmaKey ? (
+              <div className="flex items-center gap-2 rounded-lg border border-[color:var(--success)]/30 bg-[color:var(--success)]/5 px-3.5 py-2.5 text-xs">
+                <KeyRound className="size-3.5 text-[color:var(--success)]" />
+                <span className="text-muted-foreground">
+                  Live push using your Figma key from Settings.
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 rounded-lg border border-border bg-secondary/30 px-3.5 py-2.5 text-xs">
+                <KeyRound className="size-3.5 text-muted-foreground" />
+                <span className="text-muted-foreground">
+                  No Figma key — pushes run in mock mode.{" "}
+                  <Link href="/settings" className="font-medium text-primary hover:underline">
+                    Add one in Settings
+                  </Link>
+                  .
+                </span>
+              </div>
+            )}
 
             <Button onClick={handlePush} disabled={pushing}>
               {pushing ? (

@@ -22,14 +22,17 @@ export function useFigmaSync(initial?: Partial<FigmaSyncStatus>) {
   }, []);
 
   const push = useCallback(
-    async (tokens: DesignTokens, darkMode = false) => {
+    async (tokens: DesignTokens, darkMode = false, apiKey?: string) => {
       if (!status.fileId) return;
       setPushing(true);
       setStatus((s) => ({ ...s, error: undefined }));
       try {
         const res = await fetch("/api/figma/push", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(apiKey ? { "x-figma-token": apiKey } : {}),
+          },
           body: JSON.stringify({ fileId: status.fileId, tokens, darkMode }),
         });
         if (!res.ok) throw new Error((await res.json()).error ?? "Push failed");

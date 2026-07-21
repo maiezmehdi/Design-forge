@@ -301,16 +301,30 @@ function toRestPayload(plan: FigmaPushPlan): any {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
+/** Resolve the Figma token: an explicit key (from Settings) wins over env. */
+function resolveFigmaKey(apiKey?: string): string | undefined {
+  return apiKey?.trim() || process.env.FIGMA_API_KEY || undefined;
+}
+
+async function figmaError(response: Response): Promise<Error> {
+  const detail = await response.text().catch(() => "");
+  return new Error(
+    `Figma API error ${response.status}: ${detail.slice(0, 240) || response.statusText}`,
+  );
+}
+
 export async function pushTokensToFigma(
   fileId: string,
   tokens: DesignTokens,
   darkMode: boolean,
-): Promise<{ pushed: number; summary: PushSummary }> {
+  apiKey?: string,
+): Promise<{ pushed: number; summary: PushSummary; mocked: boolean }> {
   const plan = buildFigmaPushPlan(tokens, darkMode);
+  const key = resolveFigmaKey(apiKey);
 
-  if (!isFigmaConfigured()) {
-    // Mock path — no real Figma key configured. Full plan still computed.
-    return { pushed: plan.summary.totalVariables, summary: plan.summary };
+  if (!key) {
+    // Mock path — no Figma key from Settings or env. Full plan still computed.
+    return { pushed: plan.summary.totalVariables, summary: plan.summary, mocked: true };
   }
 
   const response = await fetch(
@@ -318,24 +332,24 @@ export async function pushTokensToFigma(
     {
       method: "POST",
       headers: {
-        "X-Figma-Token": process.env.FIGMA_API_KEY!,
+        "X-Figma-Token": key,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(toRestPayload(plan)),
     },
   );
 
-  if (!response.ok) {
-    throw new Error(`Figma API error: ${response.statusText}`);
-  }
-  return { pushed: plan.summary.totalVariables, summary: plan.summary };
+  if (!response.ok) throw await figmaError(response);
+  return { pushed: plan.summary.totalVariables, summary: plan.summary, mocked: false };
 }
 
-/** Pull component names from a Figma file (mocked when unconfigured). */
+/** Pull component names from a Figma file (mocked when no key is available). */
 export async function pullComponentsFromFigma(
   fileId: string,
+  apiKey?: string,
 ): Promise<{ name: string; nodeId: string }[]> {
-  if (!isFigmaConfigured()) {
+  const key = resolveFigmaKey(apiKey);
+  if (!key) {
     return [
       { name: "Button", nodeId: "1:2" },
       { name: "Input", nodeId: "1:3" },
@@ -345,9 +359,9 @@ export async function pullComponentsFromFigma(
   }
   const response = await fetch(
     `https://api.figma.com/v1/files/${fileId}/components`,
-    { headers: { "X-Figma-Token": process.env.FIGMA_API_KEY! } },
+    { headers: { "X-Figma-Token": key } },
   );
-  if (!response.ok) throw new Error(`Figma API error: ${response.statusText}`);
+  if (!response.ok) throw await figmaError(response);
   const data = (await response.json()) as {
     meta?: { components?: { name: string; node_id: string }[] };
   };
@@ -355,4 +369,20 @@ export async function pullComponentsFromFigma(
     name: c.name,
     nodeId: c.node_id,
   }));
+}
+
+/** Verify a Figma token by calling the /v1/me endpoint. */
+export async function verifyFigmaKey(
+  apiKey: string,
+): Promise<{ handle?: string; email?: string; imgUrl?: string }> {
+  const response = await fetch("https://api.figma.com/v1/me", {
+    headers: { "X-Figma-Token": apiKey.trim() },
+  });
+  if (!response.ok) throw await figmaError(response);
+  const data = (await response.json()) as {
+    handle?: string;
+    email?: string;
+    img_url?: string;
+  };
+  return { handle: data.handle, email: data.email, imgUrl: data.img_url };
 }
