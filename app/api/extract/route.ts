@@ -81,11 +81,12 @@ export async function POST(req: NextRequest) {
   }
 
   let body: {
-    kind?: "file" | "image";
+    kind?: "file" | "image" | "prompt";
     text?: string;
     imageBase64?: string;
     mimeType?: string;
     filename?: string;
+    context?: string; // optional extra prompt describing what the user wants
   };
   try {
     body = await req.json();
@@ -93,14 +94,17 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const { kind, text, imageBase64, mimeType, filename } = body;
+  const { kind, text, imageBase64, mimeType, filename, context } = body;
+  const contextLine = context?.trim()
+    ? `\n\nThe user also described what they want: "${context.trim()}". Let this steer tone, name, and colors where the source is ambiguous.`
+    : "";
 
   try {
     let result: string;
     if (kind === "image" && imageBase64 && mimeType) {
       result = await aiComplete({
         system: EXTRACT_SYSTEM,
-        text: `Analyze this image${filename ? ` (${filename})` : ""} and extract the brand brief as JSON.`,
+        text: `Analyze this image${filename ? ` (${filename})` : ""} and extract the brand brief as JSON.${contextLine}`,
         image: { mimeType, base64: imageBase64 },
         json: true,
         maxOutputTokens: 1024,
@@ -108,7 +112,7 @@ export async function POST(req: NextRequest) {
     } else if (text) {
       result = await aiComplete({
         system: EXTRACT_SYSTEM,
-        text: `Extract the brand brief as JSON from this document${filename ? ` (${filename})` : ""}:\n\n${text.slice(0, 20000)}`,
+        text: `Extract the brand brief as JSON from this ${kind === "prompt" ? "description" : "document"}${filename ? ` (${filename})` : ""}:\n\n${text.slice(0, 20000)}${contextLine}`,
         json: true,
         maxOutputTokens: 1024,
       });

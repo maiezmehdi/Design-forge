@@ -2,15 +2,14 @@
 
 import { useRef, useState } from "react";
 import {
-  Sparkles,
   FileText,
   Image as ImageIcon,
   Loader2,
   ArrowRight,
-  ArrowLeft,
   Check,
   RotateCcw,
-  Upload,
+  Paperclip,
+  X,
   Wand2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,8 +28,19 @@ import type { Brief } from "@/lib/types";
 
 const FILE_ACCEPT = ".md,.markdown,.json,.yaml,.yml,.txt";
 
+const EXAMPLES = [
+  "A bold fintech app for Gen-Z — electric indigo, high contrast, rounded.",
+  "Calm healthcare dashboard, soft teal and slate, friendly and accessible.",
+  "Minimalist developer tool, near-monochrome with a single lime accent.",
+];
+
 interface ApiBrief extends Brief {
   palette?: string[];
+}
+
+interface Attachment {
+  kind: "file" | "image";
+  file: File;
 }
 
 async function fileToBase64(file: File): Promise<string> {
@@ -80,95 +90,68 @@ export function CreateStart({
   onExtracted: (brief: ExtractedBrief) => void;
 }) {
   const { toast } = useToast();
-  const [busy, setBusy] = useState<null | "file" | "image" | "prompt">(null);
-  const [mode, setMode] = useState<"choose" | "prompt">("choose");
   const [prompt, setPrompt] = useState("");
+  const [attachment, setAttachment] = useState<Attachment | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [drag, setDrag] = useState(false);
   const [preview, setPreview] = useState<ExtractedBrief | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
 
-  const handlePrompt = async () => {
-    const text = prompt.trim();
-    if (!text) return;
-    setBusy("prompt");
-    try {
-      const ai = await aiExtract(
-        { kind: "prompt", text },
-        "prompt",
-        "your description",
-      );
-      const brief: ExtractedBrief =
-        ai ?? { ...parseBriefFromText(text), source: "prompt", sourceName: undefined };
-      setPreview(brief);
-      toast({
-        variant: "success",
-        title: "Description understood",
-        description: ai ? "AI drafted a brief from your prompt." : "Drafted a brief from your prompt.",
-      });
-    } catch {
-      toast({ variant: "error", title: "Couldn't read that description" });
-    } finally {
-      setBusy(null);
-    }
+  const attach = (file: File) => {
+    const isImage = file.type.startsWith("image/");
+    setAttachment({ kind: isImage ? "image" : "file", file });
   };
 
-  const handleFile = async (file: File) => {
-    setBusy("file");
-    try {
-      const text = await file.text();
-      // Try AI recognition first; fall back to local heuristics.
-      const ai = await aiExtract(
-        { kind: "file", text, filename: file.name },
-        "file",
-        file.name,
-      );
-      const brief = ai ?? parseBriefFromText(text, file.name);
-      setPreview(brief);
-      toast({
-        variant: "success",
-        title: "File recognized",
-        description: `${ai ? "AI extracted" : "Extracted"} a brief from ${file.name}.`,
-      });
-    } catch {
-      toast({ variant: "error", title: "Couldn't read that file" });
-    } finally {
-      setBusy(null);
-    }
-  };
+  const canSubmit = !busy && (attachment !== null || prompt.trim().length >= 4);
 
-  const handleImage = async (file: File) => {
-    setBusy("image");
+  const submit = async () => {
+    if (!canSubmit) return;
+    setBusy(true);
+    const context = prompt.trim() || undefined;
     try {
-      // Try AI vision first; fall back to local palette extraction.
-      const base64 = await fileToBase64(file);
-      const ai = await aiExtract(
-        {
-          kind: "image",
-          imageBase64: base64,
-          mimeType: file.type || "image/png",
-          filename: file.name,
-        },
-        "image",
-        file.name,
-      );
-      let brief = ai;
-      if (!brief) {
-        const palette = await extractPaletteFromImage(file);
-        if (palette.length === 0) throw new Error("no colors");
-        brief = briefFromPalette(palette, prettifyFileName(file.name), file.name);
+      let brief: ExtractedBrief | null = null;
+
+      if (attachment?.kind === "image") {
+        const file = attachment.file;
+        const base64 = await fileToBase64(file);
+        brief = await aiExtract(
+          {
+            kind: "image",
+            imageBase64: base64,
+            mimeType: file.type || "image/png",
+            filename: file.name,
+            context,
+          },
+          "image",
+          file.name,
+        );
+        if (!brief) {
+          const palette = await extractPaletteFromImage(file);
+          if (palette.length === 0) throw new Error("no colors");
+          brief = briefFromPalette(palette, prettifyFileName(file.name), file.name);
+        }
+      } else if (attachment?.kind === "file") {
+        const file = attachment.file;
+        const text = await file.text();
+        brief =
+          (await aiExtract(
+            { kind: "file", text, filename: file.name, context },
+            "file",
+            file.name,
+          )) ?? parseBriefFromText(text, file.name);
+      } else {
+        const text = prompt.trim();
+        brief =
+          (await aiExtract({ kind: "prompt", text }, "prompt", "your description")) ??
+          { ...parseBriefFromText(text), source: "prompt", sourceName: undefined };
       }
+
       setPreview(brief);
-      toast({
-        variant: "success",
-        title: "Image recognized",
-        description: ai
-          ? `AI read the palette from ${file.name}.`
-          : `Pulled colors from ${file.name}.`,
-      });
     } catch {
-      toast({ variant: "error", title: "Couldn't read colors from that image" });
+      toast({ variant: "error", title: "Couldn't read that — try another input" });
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   };
 
@@ -182,245 +165,139 @@ export function CreateStart({
     );
   }
 
-  if (mode === "prompt") {
-    return (
-      <PromptPanel
-        value={prompt}
-        onChange={setPrompt}
-        busy={busy === "prompt"}
-        onSubmit={handlePrompt}
-        onBack={() => setMode("choose")}
-        onGuided={onDescribe}
-      />
-    );
-  }
-
   return (
-    <div className="mx-auto w-full max-w-3xl">
-      <div className="grid gap-4 sm:grid-cols-3">
-        <MethodCard
-          icon={Sparkles}
-          title="Describe it"
-          desc="Write a prompt describing the system you want — AI drafts it."
-          action="Start describing"
-          onClick={() => setMode("prompt")}
-        />
-
-        <UploadCard
-          icon={FileText}
-          title="Upload a file"
-          desc="Markdown, JSON or YAML brand spec. We read the tokens."
-          hint=".md · .json · .yaml"
-          busy={busy === "file"}
-          inputRef={fileRef}
+    <div className="mx-auto w-full max-w-2xl">
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDrag(true);
+        }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDrag(false);
+          const file = e.dataTransfer.files?.[0];
+          if (file) attach(file);
+        }}
+        className={cn(
+          "rounded-2xl border bg-surface/50 p-3 transition-colors",
+          drag ? "border-primary ring-1 ring-primary/40" : "border-border",
+        )}
+      >
+        <input
+          ref={fileRef}
+          type="file"
           accept={FILE_ACCEPT}
-          onFile={handleFile}
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) attach(f);
+            e.target.value = "";
+          }}
         />
-
-        <UploadCard
-          icon={ImageIcon}
-          title="Upload an image"
-          desc="A logo, screenshot or moodboard — we extract the palette."
-          hint="PNG · JPG · WEBP"
-          busy={busy === "image"}
-          inputRef={imageRef}
+        <input
+          ref={imageRef}
+          type="file"
           accept="image/*"
-          onFile={handleImage}
-        />
-      </div>
-      <p className="mt-5 text-center text-xs text-muted-foreground">
-        Whatever you pick, you can review and fine-tune everything before
-        generating.
-      </p>
-    </div>
-  );
-}
-
-const PROMPT_EXAMPLES = [
-  "A bold fintech app for Gen-Z — electric indigo, high contrast, rounded.",
-  "Calm healthcare dashboard, soft teal and slate, friendly and accessible.",
-  "Minimalist developer tool, near-monochrome with a single lime accent, mono headings.",
-];
-
-function PromptPanel({
-  value,
-  onChange,
-  busy,
-  onSubmit,
-  onBack,
-  onGuided,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  busy: boolean;
-  onSubmit: () => void;
-  onBack: () => void;
-  onGuided: () => void;
-}) {
-  return (
-    <div className="mx-auto w-full max-w-xl df-fade-up">
-      <div className="rounded-2xl border border-border bg-surface/50 p-5">
-        <div className="mb-3 flex items-center gap-2">
-          <span className="grid size-8 place-items-center rounded-lg bg-accent-muted text-primary">
-            <Wand2 className="size-4" />
-          </span>
-          <p className="text-sm font-medium">Describe your design system</p>
-        </div>
-        <Textarea
-          autoFocus
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="e.g. A premium travel booking app — warm sand and deep ocean blue, elegant serif headings, generous spacing, supports dark mode."
-          className="min-h-32"
-          onKeyDown={(e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !busy) onSubmit();
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) attach(f);
+            e.target.value = "";
           }}
         />
 
-        <div className="mt-3 flex flex-wrap gap-2">
-          {PROMPT_EXAMPLES.map((ex) => (
+        {attachment && (
+          <div className="mb-2 flex items-center gap-2 rounded-lg border border-border bg-background/50 px-3 py-2">
+            {attachment.kind === "image" ? (
+              <ImageIcon className="size-4 text-primary" />
+            ) : (
+              <FileText className="size-4 text-primary" />
+            )}
+            <span className="min-w-0 flex-1 truncate text-sm">{attachment.file.name}</span>
+            <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
+              {attachment.kind}
+            </span>
             <button
-              key={ex}
               type="button"
-              onClick={() => onChange(ex)}
-              className="rounded-full border border-border bg-background/40 px-3 py-1 text-left text-xs text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
+              onClick={() => setAttachment(null)}
+              className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              aria-label="Remove attachment"
             >
-              {ex.length > 48 ? ex.slice(0, 46) + "…" : ex}
+              <X className="size-3.5" />
             </button>
-          ))}
-        </div>
+          </div>
+        )}
 
-        <div className="mt-5 flex items-center justify-between gap-2">
-          <Button variant="ghost" size="sm" onClick={onBack}>
-            <ArrowLeft className="size-4" />
-            Back
-          </Button>
-          <Button onClick={onSubmit} disabled={busy || value.trim().length < 4}>
+        <Textarea
+          autoFocus
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          placeholder={
+            attachment
+              ? "Add any extra direction (optional) — tone, name, must-have colors…"
+              : "Describe the design system you want — brand, industry, tone, colors, dark mode. Or attach a brand file / image."
+          }
+          className="min-h-28 border-0 bg-transparent px-2 focus-visible:ring-0"
+          onKeyDown={(e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === "Enter") submit();
+          }}
+        />
+
+        <div className="mt-1 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() => fileRef.current?.click()}
+            >
+              <Paperclip className="size-4" />
+              File
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() => imageRef.current?.click()}
+            >
+              <ImageIcon className="size-4" />
+              Image
+            </Button>
+          </div>
+          <Button onClick={submit} disabled={!canSubmit}>
             {busy ? <Loader2 className="size-4 animate-spin" /> : <Wand2 className="size-4" />}
             {busy ? "Reading…" : "Draft my system"}
           </Button>
         </div>
       </div>
-      <p className="mt-3 text-center text-xs text-muted-foreground">
-        Prefer structured inputs?{" "}
+
+      {!attachment && (
+        <div className="mt-3 flex flex-wrap justify-center gap-2">
+          {EXAMPLES.map((ex) => (
+            <button
+              key={ex}
+              type="button"
+              onClick={() => setPrompt(ex)}
+              className="rounded-full border border-border bg-background/40 px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
+            >
+              {ex.length > 44 ? ex.slice(0, 42) + "…" : ex}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <p className="mt-4 text-center text-xs text-muted-foreground">
+        Markdown / JSON / YAML files &amp; images supported · you can review
+        everything before generating ·{" "}
         <button
           type="button"
-          onClick={onGuided}
+          onClick={onDescribe}
           className="font-medium text-primary hover:underline"
         >
-          Use the guided form
+          use the guided form
         </button>
-        .
       </p>
-    </div>
-  );
-}
-
-function MethodCard({
-  icon: Icon,
-  title,
-  desc,
-  action,
-  onClick,
-}: {
-  icon: typeof Sparkles;
-  title: string;
-  desc: string;
-  action: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group flex flex-col items-start gap-3 rounded-xl border border-border bg-surface/40 p-5 text-left transition-all hover:border-border-strong hover:bg-surface hover:shadow-[0_10px_20px_-12px_rgba(26,28,28,0.15)]"
-    >
-      <span className="grid size-10 place-items-center rounded-lg bg-accent-muted text-primary">
-        <Icon className="size-5" />
-      </span>
-      <div className="flex-1">
-        <p className="font-medium">{title}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{desc}</p>
-      </div>
-      <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary">
-        {action}
-        <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-      </span>
-    </button>
-  );
-}
-
-function UploadCard({
-  icon: Icon,
-  title,
-  desc,
-  hint,
-  busy,
-  inputRef,
-  accept,
-  onFile,
-}: {
-  icon: typeof Sparkles;
-  title: string;
-  desc: string;
-  hint: string;
-  busy: boolean;
-  inputRef: React.RefObject<HTMLInputElement | null>;
-  accept: string;
-  onFile: (file: File) => void;
-}) {
-  const [drag, setDrag] = useState(false);
-
-  return (
-    <div
-      onDragOver={(e) => {
-        e.preventDefault();
-        setDrag(true);
-      }}
-      onDragLeave={() => setDrag(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setDrag(false);
-        const file = e.dataTransfer.files?.[0];
-        if (file) onFile(file);
-      }}
-      className={cn(
-        "group flex flex-col items-start gap-3 rounded-xl border p-5 text-left transition-all",
-        drag
-          ? "border-primary bg-accent-muted ring-1 ring-primary/40"
-          : "border-border bg-surface/40 hover:border-border-strong hover:bg-surface",
-      )}
-    >
-      <input
-        ref={inputRef}
-        type="file"
-        accept={accept}
-        className="hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) onFile(file);
-          e.target.value = "";
-        }}
-      />
-      <span className="grid size-10 place-items-center rounded-lg bg-accent-muted text-primary">
-        {busy ? <Loader2 className="size-5 animate-spin" /> : <Icon className="size-5" />}
-      </span>
-      <div className="flex-1">
-        <p className="font-medium">{title}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{desc}</p>
-      </div>
-      <Button
-        size="sm"
-        variant="secondary"
-        disabled={busy}
-        onClick={() => inputRef.current?.click()}
-      >
-        <Upload className="size-3.5" />
-        {busy ? "Reading…" : "Choose or drop"}
-      </Button>
-      <span className="text-[11px] uppercase tracking-wider text-muted-foreground/70">
-        {hint}
-      </span>
     </div>
   );
 }
@@ -439,7 +316,6 @@ function RecognitionReview({
     brief.colors?.secondary,
     brief.colors?.accent,
   ].filter(Boolean) as string[];
-  // Lead with the recognized brand colors, then fill with other palette hues.
   const palette = Array.from(new Set([...brandColors, ...brief.palette])).slice(
     0,
     8,
