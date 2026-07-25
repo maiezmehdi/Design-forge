@@ -103,6 +103,30 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/*
+  Print / Save-as-PDF: browsers strip background colors by default, which
+  blanks every token swatch and color scale. Force exact color rendering so
+  the handoff document prints with its palette intact.
+*/
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  /* Avoid awkward mid-element page breaks in the handoff doc. */
+  pre,
+  table,
+  tr,
+  img,
+  article section > div {
+    break-inside: avoid;
+  }
+}
+
 /* Ambient background for the app shell — a whisper of indigo on the canvas */
 .df-aurora {
   background:
