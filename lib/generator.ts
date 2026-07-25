@@ -192,6 +192,31 @@ export function generateDesignSystemLocal(brief: Brief): DesignTokens {
           "badge-bg": color(primaryScale[100], "Badge background"),
           "badge-fg": color(primaryScale[700], "Badge text"),
         },
+        alert: {
+          "alert-info-bg": color(info[100], "Info alert surface"),
+          "alert-info-fg": color(info[700], "Info alert text"),
+          "alert-success-bg": color(success[100], "Success alert surface"),
+          "alert-success-fg": color(success[700], "Success alert text"),
+          "alert-warning-bg": color(warning[100], "Warning alert surface"),
+          "alert-warning-fg": color(warning[700], "Warning alert text"),
+          "alert-error-bg": color(error[100], "Error alert surface"),
+          "alert-error-fg": color(error[700], "Error alert text"),
+        },
+        tooltip: {
+          "tooltip-bg": color(neutralScale[900], "Tooltip background"),
+          "tooltip-fg": color(neutralScale[50], "Tooltip text"),
+        },
+        switch: {
+          "switch-off-bg": color(neutralScale[300], "Switch track (off)"),
+          "switch-on-bg": color(primaryScale[500], "Switch track (on)"),
+          "switch-thumb": color(neutralScale[50], "Switch thumb"),
+        },
+        tabs: {
+          "tabs-fg": color(neutralScale[600], "Inactive tab label"),
+          "tabs-fg-active": color(primaryScale[600], "Active tab label"),
+          "tabs-indicator": color(primaryScale[500], "Active tab indicator"),
+          "tabs-border": color(neutralScale[200], "Tab list border"),
+        },
       },
     },
     typography: {
@@ -247,6 +272,36 @@ export function generateDesignSystemLocal(brief: Brief): DesignTokens {
       overlay: num(1200, "Overlays / scrims"),
       modal: num(1300, "Modals"),
       toast: num(1400, "Toasts"),
+    },
+    borderWidth: {
+      none: dim("0px", "No border"),
+      thin: dim("1px", "Default hairline border"),
+      thick: dim("2px", "Emphasis / focus border"),
+      thicker: dim("4px", "Heavy accent border"),
+    },
+    opacity: {
+      disabled: num(0.5, "Disabled controls"),
+      muted: num(0.7, "De-emphasized content"),
+      overlay: num(0.08, "Hover / pressed overlays"),
+      backdrop: num(0.6, "Modal scrim"),
+    },
+    breakpoint: {
+      sm: dim("640px", "Small screens"),
+      md: dim("768px", "Tablets"),
+      lg: dim("1024px", "Laptops"),
+      xl: dim("1280px", "Desktops"),
+      "2xl": dim("1536px", "Large desktops"),
+    },
+    duration: {
+      instant: dim("100ms", "Micro-interactions"),
+      fast: dim("150ms", "Hover / small transitions"),
+      base: dim("250ms", "Default transition"),
+      slow: dim("400ms", "Entrances / overlays"),
+    },
+    easing: {
+      standard: { $value: "cubic-bezier(0.2, 0, 0, 1)", $type: "string", $description: "Standard easing" },
+      in: { $value: "cubic-bezier(0.4, 0, 1, 1)", $type: "string", $description: "Accelerate (exit)" },
+      out: { $value: "cubic-bezier(0, 0, 0.2, 1)", $type: "string", $description: "Decelerate (enter)" },
     },
   };
 

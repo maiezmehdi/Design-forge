@@ -132,6 +132,199 @@ const DOCS: Record<string, ComponentDoc> = {
       "Conveys meaning through text plus color (WCAG 2.1 AA 1.4.1). When used as live status, wrap in an aria-live region.",
     codeExample: `<Badge variant="success">Synced</Badge>`,
   },
+  Select: {
+    name: "Select",
+    description: "A control for choosing a single option from a short, known list.",
+    usage:
+      "Use for 5–15 mutually exclusive options. Below 5, prefer radios; above ~15, prefer a searchable combobox.",
+    dos: [
+      "Always render a visible label and a sensible default or placeholder.",
+      "Order options logically (frequency, alphabetical, or numeric).",
+      "Keep option labels short and parallel in phrasing.",
+    ],
+    donts: [
+      "Don't use a select for boolean choices — use a switch or checkbox.",
+      "Don't nest more than one level of option groups.",
+      "Don't trigger navigation on change without a confirming action.",
+    ],
+    props: [
+      { name: "value", type: "string", required: false, description: "Controlled selected value." },
+      { name: "onValueChange", type: "(v: string) => void", required: false, description: "Selection handler." },
+      { name: "disabled", type: "boolean", default: "false", required: false, description: "Disables the control." },
+      { name: "placeholder", type: "string", required: false, description: "Shown when nothing is selected." },
+    ],
+    variants: [
+      { name: "Default", description: "Closed, resting state." },
+      { name: "Open", description: "Listbox expanded." },
+      { name: "Disabled", description: "Non-interactive." },
+    ],
+    accessibility:
+      "Implements the listbox pattern with full keyboard support (Up/Down, Home/End, type-ahead) and aria-activedescendant (WCAG 2.1 AA 4.1.2). Trigger exposes aria-expanded.",
+    codeExample: `<Select value={plan} onValueChange={setPlan}>
+  <SelectTrigger><SelectValue placeholder="Choose a plan" /></SelectTrigger>
+  <SelectContent>
+    <SelectItem value="pro">Pro</SelectItem>
+  </SelectContent>
+</Select>`,
+  },
+  Checkbox: {
+    name: "Checkbox",
+    description: "A control for toggling an independent boolean, or selecting many from a set.",
+    usage:
+      "Use for optional, non-exclusive choices. For a single on/off setting that applies immediately, prefer a switch.",
+    dos: [
+      "Make the label clickable and associated with the input.",
+      "Use an indeterminate state for partially-selected groups.",
+      "Group related checkboxes under a fieldset with a legend.",
+    ],
+    donts: [
+      "Don't use a checkbox when only one option may be chosen — use radios.",
+      "Don't apply a checkbox change instantly if it needs a Save action.",
+      "Don't rely on the check color alone to signal selection.",
+    ],
+    props: [
+      { name: "checked", type: "boolean | \"indeterminate\"", required: false, description: "Controlled state." },
+      { name: "onCheckedChange", type: "(c: boolean) => void", required: false, description: "Change handler." },
+      { name: "disabled", type: "boolean", default: "false", required: false, description: "Disables the control." },
+    ],
+    variants: [
+      { name: "Unchecked", description: "Off state." },
+      { name: "Checked", description: "On state, brand fill." },
+      { name: "Indeterminate", description: "Mixed/partial state." },
+    ],
+    accessibility:
+      "Renders a native checkbox (or role=checkbox with aria-checked). Space toggles. Meets WCAG 2.1 AA 1.4.11 for the control boundary contrast.",
+    codeExample: `<label className="flex items-center gap-2">
+  <Checkbox checked={agree} onCheckedChange={setAgree} /> I agree
+</label>`,
+  },
+  Switch: {
+    name: "Switch",
+    description: "A toggle for a single setting that takes effect immediately.",
+    usage:
+      "Use for instant on/off preferences (notifications, dark mode). If the change needs saving, use a checkbox instead.",
+    dos: [
+      "Apply the change the moment the switch flips.",
+      "Label the setting, not the states — the position conveys on/off.",
+      "Use the on-color from the switch tokens for the active track.",
+    ],
+    donts: [
+      "Don't pair a switch with a Save button — that contradicts its instant nature.",
+      "Don't use switches for mutually exclusive options.",
+      "Don't animate so slowly that state feels unconfirmed.",
+    ],
+    props: [
+      { name: "checked", type: "boolean", required: false, description: "Controlled state." },
+      { name: "onCheckedChange", type: "(c: boolean) => void", required: false, description: "Change handler." },
+      { name: "disabled", type: "boolean", default: "false", required: false, description: "Disables the control." },
+    ],
+    variants: [
+      { name: "Off", description: "Neutral track, thumb left." },
+      { name: "On", description: "Brand track, thumb right." },
+    ],
+    accessibility:
+      "Uses role=switch with aria-checked (WCAG 2.1 AA 4.1.2). Toggles on Space/Enter. Track meets 3:1 non-text contrast (1.4.11).",
+    codeExample: `<Switch checked={darkMode} onCheckedChange={setDarkMode} />`,
+  },
+  Alert: {
+    name: "Alert",
+    description: "An inline message that communicates status, feedback, or important context.",
+    usage:
+      "Use for contextual, non-blocking messages tied to a region of the page. For transient confirmations, use a toast; for blocking decisions, a dialog.",
+    dos: [
+      "Map the variant to its semantic token set (info/success/warning/error).",
+      "Lead with a concise title, then a short explanatory line.",
+      "Pair the color with an icon and text so meaning isn't color-only.",
+    ],
+    donts: [
+      "Don't stack multiple alerts for the same issue.",
+      "Don't use an error alert for a routine confirmation.",
+      "Don't auto-dismiss critical alerts the user must act on.",
+    ],
+    props: [
+      { name: "variant", type: "\"info\" | \"success\" | \"warning\" | \"error\"", default: "\"info\"", required: false, description: "Semantic tone." },
+      { name: "title", type: "string", required: false, description: "Short heading." },
+      { name: "children", type: "ReactNode", required: true, description: "Message body." },
+    ],
+    variants: [
+      { name: "Info", description: "Neutral context.", preview: "alert-info-bg" },
+      { name: "Success", description: "Positive outcome.", preview: "alert-success-bg" },
+      { name: "Warning", description: "Caution.", preview: "alert-warning-bg" },
+      { name: "Error", description: "Problem to resolve.", preview: "alert-error-bg" },
+    ],
+    accessibility:
+      "Uses role=alert (or role=status for non-urgent) so assistive tech announces it (WCAG 2.1 AA 4.1.3). Text meets 1.4.3 contrast on the tinted surface.",
+    codeExample: `<Alert variant="warning" title="Unsaved changes">
+  Save before you leave this page.
+</Alert>`,
+  },
+  Tabs: {
+    name: "Tabs",
+    description: "Switches between related views within the same context, without navigation.",
+    usage:
+      "Use for a small number of peer sections of one entity. Keep 2–6 tabs; beyond that, consider a menu or separate pages.",
+    dos: [
+      "Keep tab labels to one or two words.",
+      "Preserve each tab's state when switching where practical.",
+      "Show a clear active indicator using the tabs tokens.",
+    ],
+    donts: [
+      "Don't use tabs for a sequential flow — use a stepper.",
+      "Don't hide critical actions behind an inactive tab.",
+      "Don't wrap tabs onto multiple lines; scroll instead.",
+    ],
+    props: [
+      { name: "value", type: "string", required: false, description: "Active tab value (controlled)." },
+      { name: "onValueChange", type: "(v: string) => void", required: false, description: "Tab change handler." },
+      { name: "defaultValue", type: "string", required: false, description: "Initial active tab." },
+    ],
+    variants: [
+      { name: "Underline", description: "Indicator bar under the active tab.", preview: "tabs-indicator" },
+      { name: "Active", description: "Emphasized label.", preview: "tabs-fg-active" },
+    ],
+    accessibility:
+      "Implements the tabs pattern: role=tablist/tab/tabpanel, Left/Right arrow navigation, and aria-selected (WCAG 2.1 AA 4.1.2).",
+    codeExample: `<Tabs defaultValue="tokens">
+  <TabsList>
+    <TabsTrigger value="tokens">Tokens</TabsTrigger>
+    <TabsTrigger value="docs">Docs</TabsTrigger>
+  </TabsList>
+  <TabsContent value="tokens">…</TabsContent>
+</Tabs>`,
+  },
+  Dialog: {
+    name: "Dialog",
+    description: "A modal overlay that interrupts the flow to focus on a single task or decision.",
+    usage:
+      "Use sparingly for focused tasks or confirmations that need the user's full attention. For non-blocking info, prefer an alert or toast.",
+    dos: [
+      "Give every dialog a clear title and a primary action.",
+      "Trap focus while open and restore it to the trigger on close.",
+      "Dim the background with the backdrop opacity token.",
+    ],
+    donts: [
+      "Don't stack dialogs on top of dialogs.",
+      "Don't put long, scrollable forms in a dialog — use a page.",
+      "Don't remove the close affordance for dismissible dialogs.",
+    ],
+    props: [
+      { name: "open", type: "boolean", required: false, description: "Controlled visibility." },
+      { name: "onOpenChange", type: "(o: boolean) => void", required: false, description: "Open/close handler." },
+      { name: "children", type: "ReactNode", required: true, description: "Dialog content." },
+    ],
+    variants: [
+      { name: "Default", description: "Centered modal." },
+      { name: "Destructive", description: "Confirmation for irreversible actions." },
+    ],
+    accessibility:
+      "Uses role=dialog with aria-modal, labelled by its title. Focus is trapped and Escape closes it (WCAG 2.1 AA 2.1.2, 2.4.3).",
+    codeExample: `<Dialog open={open} onOpenChange={setOpen}>
+  <DialogContent>
+    <DialogTitle>Delete system?</DialogTitle>
+    <DialogDescription>This cannot be undone.</DialogDescription>
+  </DialogContent>
+</Dialog>`,
+  },
 };
 
 export function localComponentDoc(name: string): ComponentDoc {
@@ -153,4 +346,21 @@ export function localComponentDoc(name: string): ComponentDoc {
   );
 }
 
-export const CORE_COMPONENTS = ["Button", "Input", "Card", "Badge"] as const;
+export const CORE_COMPONENTS = [
+  "Button",
+  "Input",
+  "Textarea",
+  "Select",
+  "Checkbox",
+  "Radio",
+  "Switch",
+  "Card",
+  "Badge",
+  "Alert",
+  "Tabs",
+  "Tooltip",
+  "Dialog",
+  "Avatar",
+  "Table",
+  "Toast",
+] as const;

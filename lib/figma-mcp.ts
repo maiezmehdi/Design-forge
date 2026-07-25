@@ -129,6 +129,10 @@ export function buildFigmaPushPlan(
     { name: "Spacing", modes: [LIGHT] },
     { name: "Radius", modes: [LIGHT] },
     { name: "Elevation", modes: [LIGHT] },
+    { name: "Border", modes: [LIGHT] },
+    { name: "Opacity", modes: [LIGHT] },
+    { name: "Breakpoints", modes: [LIGHT] },
+    { name: "Motion", modes: [LIGHT] },
     { name: "Z-Index", modes: [LIGHT] },
   ];
 
@@ -241,6 +245,11 @@ export function buildFigmaPushPlan(
   pushGroup(tokens.spacing, "Spacing", "space");
   pushGroup(tokens.borderRadius, "Radius", "radius");
   pushGroup(tokens.shadow, "Elevation", "shadow");
+  pushGroup(tokens.borderWidth ?? {}, "Border", "border/width");
+  pushGroup(tokens.opacity ?? {}, "Opacity", "opacity");
+  pushGroup(tokens.breakpoint ?? {}, "Breakpoints", "breakpoint");
+  pushGroup(tokens.duration ?? {}, "Motion", "motion/duration");
+  pushGroup(tokens.easing ?? {}, "Motion", "motion/easing");
   pushGroup(tokens.zIndex, "Z-Index", "z");
 
   // Summary.
@@ -248,11 +257,13 @@ export function buildFigmaPushPlan(
     Object.values(v.valuesByMode).some((m) => m.kind === "ALIAS"),
   ).length;
   const withDescriptions = variables.filter((v) => v.description.trim()).length;
-  const collectionStats: PushCollectionStat[] = collections.map((c) => ({
-    name: c.name,
-    modes: c.modes,
-    variables: variables.filter((v) => v.collection === c.name).length,
-  }));
+  const collectionStats: PushCollectionStat[] = collections
+    .map((c) => ({
+      name: c.name,
+      modes: c.modes,
+      variables: variables.filter((v) => v.collection === c.name).length,
+    }))
+    .filter((c) => c.variables > 0);
 
   return {
     collections,

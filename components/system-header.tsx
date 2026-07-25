@@ -13,6 +13,7 @@ export function SystemHeader({ system }: { system: DesignSystem }) {
     { href: base, label: "Overview" },
     { href: `${base}/tokens`, label: "Tokens" },
     { href: `${base}/components`, label: "Components" },
+    { href: `${base}/handoff`, label: "Handoff" },
     { href: `${base}/history`, label: "History" },
     { href: `${base}/figma`, label: "Figma" },
   ];
@@ -46,7 +47,7 @@ export function SystemHeader({ system }: { system: DesignSystem }) {
           </div>
         </div>
 
-        <nav className="mt-6 flex gap-1 overflow-x-auto">
+        <nav className="mt-6 flex gap-1 overflow-x-auto print:hidden">
           {tabs.map((tab) => {
             const active =
               tab.href === base ? pathname === base : pathname === tab.href;

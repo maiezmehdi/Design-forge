@@ -32,7 +32,7 @@ export function DsSidebar() {
   return (
     <aside
       className={cn(
-        "sticky top-0 hidden h-svh shrink-0 flex-col border-r border-border bg-surface/40 backdrop-blur-xl md:flex transition-[width] duration-300",
+        "sticky top-0 hidden h-svh shrink-0 flex-col border-r border-border bg-surface/40 backdrop-blur-xl md:flex transition-[width] duration-300 print:hidden",
         collapsed ? "w-[72px]" : "w-64",
       )}
     >

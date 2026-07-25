@@ -48,6 +48,11 @@ export interface DesignTokens {
       input: TokenGroup;
       card: TokenGroup;
       badge: TokenGroup;
+      // Additional component color sets (optional for back-compat).
+      alert?: TokenGroup;
+      tooltip?: TokenGroup;
+      switch?: TokenGroup;
+      tabs?: TokenGroup;
     };
   };
   typography: {
@@ -61,6 +66,12 @@ export interface DesignTokens {
   borderRadius: TokenGroup; // none through full
   shadow: TokenGroup; // sm through 2xl
   zIndex: TokenGroup;
+  // Additional token families (optional for back-compat with saved systems).
+  borderWidth?: TokenGroup;
+  opacity?: TokenGroup;
+  breakpoint?: TokenGroup;
+  duration?: TokenGroup; // motion durations
+  easing?: TokenGroup; // motion easing curves
 }
 
 export interface ComponentDoc {
@@ -105,6 +116,7 @@ export interface DesignSystem {
   brief: Brief;
   tokens: DesignTokens;
   docs?: Record<string, ComponentDoc>; // manually editable component documentation
+  notes?: string; // editable handoff overview / guidelines (markdown-ish)
   figma_file_id?: string;
   figma_synced_at?: string;
   created_at: string;
